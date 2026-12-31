@@ -10,8 +10,10 @@ apt-get install -y --no-install-recommends \
    ca-certificates curl unzip build-essential git xz-utils \
    dpkg-dev rpm ruby ruby-dev
 
+# alr 2.1.1 needs GLIBC_2.34 and cannot run on Ubuntu 20.04; 2.0.2 needs
+# only GLIBC_2.28.
 curl -fsSL \
-   https://github.com/alire-project/alire/releases/download/v2.1.1/alr-2.1.1-bin-x86_64-linux.zip \
+   https://github.com/alire-project/alire/releases/download/v2.0.2/alr-2.0.2-bin-x86_64-linux.zip \
    -o /tmp/alr.zip
 unzip -q /tmp/alr.zip -d /tmp/alr-dist
 install -m 755 /tmp/alr-dist/bin/alr /usr/local/bin/alr
