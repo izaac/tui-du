@@ -17,7 +17,7 @@ OWNER=$(id -u):$(id -g)
 
 exec docker run --rm \
    -e OWNER="$OWNER" \
-   -v "$PARENT/tui:/work/tui:ro" \
+   -v "$PARENT/tui:/work/tui" \
    -v "$ROOT:/work/tui-du" \
    -w /work/tui-du \
    ubuntu:20.04 \
