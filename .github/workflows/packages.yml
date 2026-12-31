@@ -1,0 +1,156 @@
+name: Packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: tui-du
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: izaac/tui
+          ref: v0.2.1
+          path: tui
+      - uses: alire-project/setup-alire@v6
+      - name: Build release binary
+        working-directory: tui-du
+        run: alr build --release
+      - name: Verify runtime linkage (libgnat must be static)
+        working-directory: tui-du
+        run: |
+          if ldd bin/tui_du | grep -q libgnat; then
+            echo "libgnat is dynamically linked" >&2
+            exit 1
+          fi
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev rpm ruby ruby-dev build-essential
+          sudo gem install fpm --no-document
+      - name: Build packages
+        working-directory: tui-du
+        run: |
+          chmod +x packaging/package.sh
+          version=$(sed -n 's/^version = "\([0-9.]*\).*"/\1/p' alire.toml)
+          for fmt in deb rpm slackware tarball; do
+            packaging/package.sh "$version" amd64 "$fmt"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: |
+            tui-du/*.deb
+            tui-du/*.rpm
+            tui-du/*.tgz
+            tui-du/*.tar.gz
+      - name: Upload smoke script
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke
+          path: tui-du/packaging/smoke-pty.sh
+
+  install-deb:
+    needs: build-packages
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:stable', 'ubuntu:24.04']
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: pkg
+      - uses: actions/download-artifact@v8
+        with:
+          name: smoke
+          path: smoke
+      - name: Install deb
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./pkg/tui-du_*.deb
+          test -x /usr/bin/tui_du
+          test -L /usr/bin/tui-du
+          test -L /usr/bin/tdu
+      - name: Smoke pty
+        run: |
+          mkdir -p /tmp/smoke/sub
+          head -c 4096 /dev/zero > /tmp/smoke/alpha.bin
+          head -c 2048 /dev/zero > /tmp/smoke/sub/beta.bin
+          sh smoke/smoke-pty.sh /usr/bin/tui_du /tmp/smoke
+
+  install-rpm:
+    needs: build-packages
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    container:
+      image: rockylinux/rockylinux:9
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: pkg
+      - uses: actions/download-artifact@v8
+        with:
+          name: smoke
+          path: smoke
+      - name: Install rpm
+        run: |
+          dnf install -y ./pkg/tui-du-*.rpm
+          test -x /usr/bin/tui_du
+          test -L /usr/bin/tui-du
+          test -L /usr/bin/tdu
+      - name: Smoke pty
+        run: |
+          mkdir -p /tmp/smoke/sub
+          head -c 4096 /dev/zero > /tmp/smoke/alpha.bin
+          head -c 2048 /dev/zero > /tmp/smoke/sub/beta.bin
+          sh smoke/smoke-pty.sh /usr/bin/tui_du /tmp/smoke
+
+  install-slackware:
+    needs: build-packages
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    container:
+      image: aclemons/slackware:15.0
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: pkg
+      - uses: actions/download-artifact@v8
+        with:
+          name: smoke
+          path: smoke
+      - name: Install Slackware tgz
+        run: |
+          installpkg pkg/tui-du-*.tgz
+          test -x /usr/bin/tui_du
+          test -L /usr/bin/tui-du
+          test -L /usr/bin/tdu
+      - name: Smoke pty
+        run: |
+          if command -v script >/dev/null 2>&1; then
+            mkdir -p /tmp/smoke/sub
+            head -c 4096 /dev/zero > /tmp/smoke/alpha.bin
+            head -c 2048 /dev/zero > /tmp/smoke/sub/beta.bin
+            sh smoke/smoke-pty.sh /usr/bin/tui_du /tmp/smoke
+          else
+            echo "SKIP pty smoke: script not present in the base image"
+            grep -q 'tui_du' /var/log/packages/tui-du-* || exit 1
+            echo "PASS: package installed"
+          fi

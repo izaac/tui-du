@@ -1,0 +1,174 @@
+.TH TUI-DU 1 "2026-12-31" "tui-du 0.1.0" "User Commands"
+.SH NAME
+tui-du, tui_du, tdu \- dust-style disk usage viewer
+.SH SYNOPSIS
+.B tui-du
+[\fIOPTIONS\fR] [\fIPATH\fR...]
+.PP
+.B tui_du
+[\fIOPTIONS\fR] [\fIPATH\fR...]
+.PP
+.B tdu
+[\fIOPTIONS\fR] [\fIPATH\fR...]
+.SH DESCRIPTION
+.B tui-du
+walks one or more paths, builds a size-sorted tree, and prints it with
+right-aligned sizes, tree connectors, percent bars and percentages. It is a
+one-shot CLI: it scans, renders through the tui library, writes the rows to
+stdout and exits.
+.PP
+Paths default to the current directory. Multiple paths share one virtual total
+root. Sizes use disk blocks by default; with
+.B \-\-apparent-size
+they use file length. Hidden files are included unless
+.B \-\-ignore-hidden
+is given.
+.SH OPTIONS
+Arguments are processed left to right. The first help or version option wins
+over later arguments; the first invalid argument stops the scan and exits 2.
+Bool short options may be grouped. Value options accept separated, attached
+and equals forms. Duplicate options keep the last value.
+.TP
+.BR \-d ", " \-\-depth " " DEPTH ", " \-\-depth= DEPTH
+Depth to show, a nonnegative integer.
+.TP
+.BR \-T ", " \-\-threads " " THREADS ", " \-\-threads= THREADS
+Number of threads to use, a positive integer. Accepted and ignored; the
+scanner is single-threaded.
+.TP
+.BR \-n ", " \-\-number-of-lines " " NUMBER ", " \-\-number-of-lines= NUMBER
+Display the
+.I n
+largest entries. Without
+.B \-n
+the row limit is the terminal height. Explicit
+.B \-n 0
+shows no non-root rows.
+.TP
+.BR \-p ", " \-\-full-paths
+Subdirectories are not shortened; full paths are shown.
+.TP
+.BR \-s ", " \-\-apparent-size
+Use file length instead of blocks.
+.TP
+.BR \-r ", " \-\-reverse
+Print the tree upside down, biggest first.
+.TP
+.BR \-c ", " \-\-no-colors
+No colors are printed.
+.TP
+.BR \-C ", " \-\-force-colors
+Force colors even when stdout is not a terminal.
+.TP
+.B \-\-dim
+Dim the percent bars and percentage column with SGR 2.
+.TP
+.BR \-b ", " \-\-no-percent-bars
+No percent bars or percentages are displayed.
+.TP
+.BR \-B ", " \-\-bars-on-right
+Percent bars are moved to the right side of the name field.
+.TP
+.BR \-z ", " \-\-min-size " " MIN_SIZE ", " \-\-min-size= MIN_SIZE
+Minimum size to include. Accepts bytes, K/M/G/T with optional B, and Ki/Mi/Gi/Ti with optional B.
+.TP
+.BR \-R ", " \-\-screen-reader
+Removes bars and adds a depth column.
+.TP
+.B \-\-skip-total
+No total row is displayed.
+.TP
+.BR \-f ", " \-\-filecount
+Directory size is the number of child files instead of disk size.
+.TP
+.BR \-i ", " \-\-ignore-hidden
+Do not display hidden files.
+.TP
+.BR \-w ", " \-\-terminal-width " " WIDTH ", " \-\-terminal-width= WIDTH
+Specify the output width, a positive integer, overriding terminal detection.
+.TP
+.BR \-P ", " \-\-no-progress
+Disable the progress indication. Accepted as a no-op; tui-du emits no
+progress indicator.
+.TP
+.BR \-D ", " \-\-only-dir
+Only directories are displayed.
+.TP
+.BR \-F ", " \-\-only-file
+Only files are displayed, flattened as the largest files. Cannot be combined
+with
+.BR \-D .
+.TP
+.BR \-o ", " \-\-output-format " " FORMAT ", " \-\-output-format= FORMAT
+Changes output display size:
+.BR si ", " b ", " k ", " m ", " g ", " t ", " kb ", " mb ", " gb ", " tb .
+.TP
+.BR \-S ", " \-\-stack-size " " STACK_SIZE ", " \-\-stack-size= STACK_SIZE
+Deprecated and ignored, accepted for dust compatibility.
+.TP
+.BR \-h ", " \-\-help
+Print usage, options and exit status, then exit 0.
+.TP
+.BR \-V ", " \-\-version
+Print the version string
+.RB ( "tui-du 0.1.0" )
+and exit 0.
+.TP
+.B \-\-
+End of options. Following arguments are treated as paths even if they start
+with a minus sign.
+.TP
+.I PATH...
+One or more input files or directories. Default is the current directory.
+.SH ALIASES
+The canonical executable is
+.BR tui_du .
+Packages and the Nix package install
+.B tui-du
+and the short alias
+.B tdu
+as symlinks to
+.BR tui_du ;
+all three print the same version line and behave identically. None of them shadows
+.B du
+or
+.BR dust .
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+No such file or directory.
+.TP
+.B 2
+Invalid command line arguments.
+.SH EXAMPLES
+.TP
+.B tui-du
+Show disk usage of the current directory.
+.TP
+.B tui-du \-d 2 /var
+Show two levels under /var.
+.TP
+.B tui-du \-s \-w 80 ./
+Show apparent sizes in an 80 column layout.
+.TP
+.B tui-du \-c \-b \-p /tmp
+Plain output with full paths and no percent bars.
+.TP
+.B tui-du \-F \-n 10 /usr
+Show the ten largest files under /usr.
+.TP
+.B tui-du \-\-version
+Print the version and exit.
+.SH SEE ALSO
+.BR dust (1),
+.BR du (1),
+.BR man (1)
+.PP
+The README, dust parity tracker (docs/parity.md), visual parity notes
+(docs/dust-visual-parity.md), and distribution notes
+(docs/distribution.md) in the tui-du source tree.
+.SH LICENSE
+MIT. See LICENSE\-MIT.

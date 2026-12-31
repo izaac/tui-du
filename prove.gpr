@@ -1,0 +1,15 @@
+--  SPARK proof project for the Du_Calc pure core.
+--  Standalone: no Alire config project, no main, no runtime IO.
+project Prove is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj/prove";
+   for Create_Missing_Dirs use "True";
+   for Languages use ("Ada");
+   for Source_Files use ("du_calc.ads", "du_calc.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022");
+   end Compiler;
+
+end Prove;

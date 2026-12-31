@@ -1,0 +1,10 @@
+ 500B   ┌── tests/fixtures/tree/.hidden               │█                  │   2%
+1000B   │ ┌── tests/fixtures/tree/other/eps.txt       │█                  │   4%
+1.1Ki   ├─┴ tests/fixtures/tree/other                 │█                  │   4%
+3.9Ki   ├── tests/fixtures/tree/alpha.txt             │███                │  15%
+2.0Ki   │   ┌── tests/fixtures/tree/sub/deep/delta.dat│██░░░░░            │   7%
+2.0Ki   │ ┌─┴ tests/fixtures/tree/sub/deep            │██░░░░░            │   8%
+6.8Ki   │ ├── tests/fixtures/tree/sub/gamma.log       │█████░░            │  26%
+9.0Ki   ├─┴ tests/fixtures/tree/sub                   │███████            │  34%
+ 11Ki   ├── tests/fixtures/tree/beta.bin              │████████           │  44%
+ 26Ki ┌─┴ tests/fixtures/tree                         │██████████████████ │ 100%

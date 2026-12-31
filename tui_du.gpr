@@ -1,0 +1,36 @@
+with "config/tui_du_config.gpr";
+project Tui_Du is
+
+   for Source_Dirs use ("src/", "config/");
+   for Object_Dir use "obj/" & Tui_Du_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("tui_du.adb");
+   for Languages use ("Ada", "C");
+
+   --  The C shim is du_posix_c.c because gprbuild derives object names
+   --  from source basenames and du_posix.c would collide with du_posix.adb.
+
+   package Compiler is
+      case Tui_Du_Config.Build_Profile is
+         when "validation" =>
+            for Default_Switches ("Ada") use
+              Tui_Du_Config.Ada_Compiler_Switches &
+              ("-gnat2022", "-gnatwa", "-gnatwe", "-gnato", "-gnatVa", "-gnata",
+               "-gnaty3", "-gnatyM79", "-gnaty");
+            for Default_Switches ("C") use ("-fstack-protector-strong");
+         when others =>
+            for Default_Switches ("Ada") use
+              Tui_Du_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnatwa");
+      end case;
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-Es"); --  Symbolic traceback
+   end Binder;
+
+   package Install is
+      for Artifacts (".") use ("share");
+   end Install;
+
+end Tui_Du;

@@ -1,0 +1,14 @@
+name = "tui_du_interactive"
+description = "Pty integration driver for tui_du"
+version = "0.1.0-dev"
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT"
+tags = ["tui", "dust", "tests", "pty"]
+executables = ["pty_driver", "pty_bridge"]
+
+[[depends-on]]
+tui_du = "*"
+
+[[pins]]
+tui_du = { path = "../.." }

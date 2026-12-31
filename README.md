@@ -1,0 +1,187 @@
+# tui-du
+
+Dust-style disk usage viewer for the terminal, written in Ada 2022 on top of the `tui` terminal UI
+library.
+
+tui-du walks one or more paths, builds a size-sorted tree, and prints it with right-aligned sizes,
+tree connectors, percent bars and percentages. It is a one-shot CLI: it scans, renders through
+`Tui.Buffer` and the ANSI backend, writes the rows to stdout and exits. Dust 1.2.7 is the parity
+baseline; text output matches dust byte-for-byte on the comparison fixture set, with a small set of
+deliberate, deterministic deviations documented below and in [docs/parity.md](docs/parity.md).
+
+## Status
+
+Version 0.1.0. The implemented surface covers the dust 1.2.7 core: depth limits, line limits, full
+paths, apparent sizes and disk blocks, reverse order, colors, percent bars, bar side, minimum size
+filter, screen-reader output, total-row skip, file counts, hidden filter, terminal width, only-dir
+and only-file views, output formats, and strict option parsing. Regex filters, file type and time
+filters, JSON output, config files, files-from lists, collapse and filetime modes are tracked as
+Planned in the parity tracker.
+
+The numeric core (`Du_Calc`) is SPARK with contracts and is proved with `gnatprove --level=2` in CI
+(see `prove.gpr` and the Prove workflow). See [docs/parity.md](docs/parity.md) for the proof notes.
+
+Proof status (2026-12-31, `gnatprove --level=2`): 359 checks, all proved (186 run-time checks, 21
+assertions, 96 functional contracts, 56 flow checks: 20 initialization and 36 termination), 0
+unproved, 0 justified, no `pragma Assume`.
+
+## Build and run
+
+You need Alire with a GNAT Ada 2022 toolchain and a sibling checkout of the `tui` library pinned at
+`../tui` (tag `v0.2.1`):
+
+    git clone https://github.com/izaac/tui-du
+    git clone --branch v0.2.1 https://github.com/izaac/tui
+    cd tui-du
+    alr build
+    alr run -- <path>
+    bin/tui_du <path>
+
+Or build with Nix:
+
+    nix build
+    ./result/bin/tui_du <path>
+
+## Options
+
+    tui-du [OPTIONS] [PATH]...
+
+- `-d`, `--depth <DEPTH>`, `--depth=<DEPTH>`: depth to show, a nonnegative integer. Accepts `-d N`,
+  `-dN`, `-d=N`, `--depth N` and `--depth=N`; duplicate options keep the last value.
+- `-T`, `--threads <THREADS>`: accepted and ignored (must be a positive integer). The scanner is
+  single-threaded.
+- `-n`, `--number-of-lines <NUMBER>`: display the `n` largest entries. Without `-n`, the row limit
+  is the terminal height. Explicit `-n 0` shows no non-root rows.
+- `-p`, `--full-paths`: show full paths instead of short names.
+- `-s`, `--apparent-size`: use file length (`st_size`) instead of disk blocks (`st_blocks * 512`).
+- `-r`, `--reverse`: print the tree upside down, biggest first.
+- `-c`, `--no-colors`: disable colors. Output has no escape bytes.
+- `-C`, `--force-colors`: force colors even when stdout is not a terminal.
+- `--dim`: dim the percent bars and percentage column with SGR 2.
+- `-b`, `--no-percent-bars`: hide percent bars and percentages.
+- `-B`, `--bars-on-right`: draw percent bars on the right side of the name field.
+- `-z`, `--min-size <MIN_SIZE>`: minimum size to include. Accepts bytes or `K`/`KB`/`Ki`/`KiB` and
+  `M`, `G`, `T` suffixes (binary with `i`, decimal without `i` where applicable).
+- `-R`, `--screen-reader`: removes bars and adds a depth column.
+- `--skip-total`: omit the total row.
+- `-f`, `--filecount`: show directory `size` as the number of child files.
+- `-i`, `--ignore-hidden`: hide hidden files and directories.
+- `-w`, `--terminal-width <WIDTH>`: output width, overriding terminal detection (positive integer).
+- `-P`, `--no-progress`: accepted, no-op; tui-du emits no progress indicator.
+- `-D`, `--only-dir`: show only directories.
+- `-F`, `--only-file`: show only files, flattened as the largest files. Rejected together with `-D`.
+- `-o`, `--output-format <FORMAT>`: `si`, `b`, `k`, `m`, `g`, `t`, `kb`, `mb`, `gb` or `tb`.
+- `-S`, `--stack-size <STACK_SIZE>`: accepted and ignored (deprecated in dust).
+- `-h`, `--help`: print usage and options, then exit 0.
+- `-V`, `--version`: print `tui-du 0.1.0` and exit 0.
+- `--`: end of options; following arguments are paths even if they start with `-`.
+- `PATH...`: one or more files or directories (default `.`). Multiple paths share one virtual total
+  root.
+
+Arguments are processed strictly left to right; the first help or version option wins, the first
+invalid argument exits 2 with a message on stderr, and bool short flags may be grouped (`-csp`).
+Value options accept attached (`-d1`), equals (`-d=1`, `--depth=1`) and separated forms. Exit status
+is 0 on success, 1 when a path does not exist, and 2 on invalid command line arguments.
+
+A man page is installed as `usr/share/man/man1/tui-du.1` by the packages and Nix package.
+
+## Dust parity
+
+Baseline: dust 1.2.7 (`dust --version`, `dust --help`, local run 2026-12-31). Text output matches
+dust byte-for-byte on 47 comparison cases, 0 failures, via
+`python3 tools/compare_dust.py --tui-du bin/tui_du` (see [tools/README.md](tools/README.md) for
+usage and known excluded deviations). Feature status, evidence and open items live in
+[docs/parity.md](docs/parity.md).
+
+Deliberate deterministic deviations from dust 1.2.7:
+
+- Default row limit without `-n` is the terminal height; dust uses `max(20, height - 10)`. Explicit
+  `-n 0` shows zero non-root rows; dust warns and still accepts it.
+- A top-level symlink argument is not followed; dust follows top-level symlinks. Nested symlinks are
+  never followed in both.
+- Colors are deterministic: directories are bold blue (SGR `1;34`) over the padded name cell, the
+  root total size cell is red (SGR `31`), other text is default, and `--dim` uses SGR 2 on bar
+  interior and percent. Dust picks red size cells pseudo-randomly and dims bars with SGR `90m`.
+- The parser is strict: invalid `-z`, `-T 0` and `-w 0` exit 2; dust warns, accepts or panics in
+  some cases.
+- Duplicate options: last value wins.
+- No progress indicator is drawn; `-P` is accepted as a no-op.
+- Narrow widths clip best effort (`-w 10`); dust panics on the same width.
+
+## Visual validation
+
+Clean text captures at 80x24 and raw color captures live in `docs/visual-parity/`; the comparison
+method, exact commands, palette table and diff results are in
+[docs/dust-visual-parity.md](docs/dust-visual-parity.md). Reproduce with:
+
+    sh tools/make_visual_fixture.sh /tmp/visual-fixture
+    python3 tools/pty_capture.py --cols 80 --rows 24 --seconds 1 \
+      --out /tmp/dust.raw -- dust -P -c -s -w 80 /tmp/visual-fixture
+    python3 tools/ansi_screen.py --cols 80 --rows 24 /tmp/dust.raw > /tmp/dust.txt
+    python3 tools/pty_capture.py --cols 80 --rows 24 --seconds 1 \
+      --out /tmp/tui-du.raw -- bin/tui_du -c -s -w 80 /tmp/visual-fixture
+    python3 tools/ansi_screen.py --cols 80 --rows 24 /tmp/tui-du.raw > /tmp/tui-du.txt
+    diff -u /tmp/dust.txt /tmp/tui-du.txt
+
+## Tests
+
+`alr test` runs `tests/run_all.sh`, which builds the `tests/` crate, runs the headless AUnit suite,
+builds `bin/tui_du` with the validation profile, builds the pty driver in `tests/interactive/` and
+drives the binary through a pty against `tests/fixtures/tree`. `TUI_PROFILE=validation` is exported
+so the linked `tui` library runs with its validation profile and contracts enabled.
+
+- AUnit suite: 5 cases, 31 test routines: `Test_Calc` (6), `Test_Cli` (10), `Test_Scan` (5),
+  `Test_Tree` (5), `Test_Render` (5).
+- Pty integration: 34 checks covering default colors and reset, `-c`, `-b`, `-w 60`, `-d 1`, `-C`,
+  piped output, `--version`, `--help`, invalid flags and missing paths.
+- Snapshot goldens: 10 view pairs in `tests/snapshots/tui-du/` (text and SVG for default, no bars,
+  bars on right, reverse, screen reader, only files, only dirs, full paths, skip total and width
+  40), checked by `Test_Render.Test_Snapshots`. Regenerate with `UPDATE_SNAPSHOTS=1 alr test`; a
+  mismatch prints a line diff and fails.
+- Tool self-test: `python3 tools/test_ansi_screen.py` checks the ANSI screen parser
+  deterministically.
+
+## SPARK proof
+
+`Du_Calc` holds all size, percent, bar, format and layout arithmetic with `SPARK_Mode On` and
+Pre/Post contracts. `prove.gpr` is the standalone proof project for that unit; the Prove CI workflow
+runs `gnatprove -P prove.gpr --level=2` with GNAT 15 and z3/cvc5, writes the summary to the job
+summary and uploads `prove.log`. Run it locally with the same Nix shell command shown in the
+workflow.
+
+## Install
+
+### Nix
+
+    nix run github:izaac/tui-du -- <path>
+    nix profile install github:izaac/tui-du
+
+Or add the flake as an input and use `packages.<system>.tui-du`. The Nix package installs the
+canonical `bin/tui_du` binary plus the `tui-du` and short `tdu` alias symlinks, README, license and
+man page.
+
+### From source
+
+Install with Alire from a source checkout:
+
+    alr build --release
+    alr install
+
+The release workflows build deb, rpm, Slackware tgz and tarball packages plus macOS tarballs; every
+package installs `usr/bin/tui_du` with `usr/bin/tui-du` and `usr/bin/tdu` symlinks and the man page
+`usr/share/man/man1/tui-du.1`. See [docs/distribution.md](docs/distribution.md) for the pipeline.
+None of the names shadows `du` or `dust`.
+
+## CLI tools using the tui library
+
+The `tui` library is developed against real command-line tools, each in its own repository:
+
+- [tui-ping](https://github.com/izaac/tui-ping): live ping monitor with a braille line graph and
+  running statistics, full-screen terminal lifecycle built on `Tui.Terminal`.
+- [tui-du](https://github.com/izaac/tui-du): this repository, a dust-style disk usage viewer built
+  on `Tui.Buffer`, `Tui.Style` and the ANSI backend.
+- `examples/hello` in the `tui` repository: minimal full-screen demo of the Terminal loop.
+
+## License
+
+MIT. See LICENSE-MIT.

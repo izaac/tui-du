@@ -1,0 +1,22 @@
+name = "tui_du"
+description = "Dust-style disk usage viewer for the terminal, built on the tui library"
+version = "0.1.0"
+
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT"
+website = ""
+tags = ["tui", "disk-usage", "du", "dust", "terminal"]
+
+executables = ["tui_du"]
+
+[[depends-on]]
+tui = "~0.2.1"
+
+[[pins]]
+tui = { path='../tui' }
+
+# alr 2.x uses test actions; the [test] section is a 3.0-only feature.
+[[actions]]
+type = "test"
+command = ["sh", "tests/run_all.sh"]

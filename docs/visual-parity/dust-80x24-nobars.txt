@@ -1,0 +1,24 @@
+ 500B   ┌── .hidden
+1000B   │ ┌── eps.txt
+1.1Ki   ├─┴ other
+3.9Ki   ├── alpha.txt
+2.0Ki   │   ┌── delta.dat
+2.0Ki   │ ┌─┴ deep
+6.8Ki   │ ├── gamma.log
+9.0Ki   ├─┴ sub
+ 11Ki   ├── beta.bin
+ 26Ki ┌─┴ visual-fixture
+
+
+
+
+
+
+
+
+
+
+
+
+
+

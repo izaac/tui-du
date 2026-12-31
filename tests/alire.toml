@@ -1,0 +1,16 @@
+name = "tui_du_tests"
+description = "Headless AUnit test suite for tui_du"
+version = "0.1.0-dev"
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT"
+tags = ["tui", "dust", "tests"]
+
+executables = ["tui_du_tests"]
+
+[[depends-on]]
+tui_du = "*"
+aunit = "^27.0.0"
+
+[[pins]]
+tui_du = { path = '..' }
