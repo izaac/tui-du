@@ -108,7 +108,7 @@ jobs:
     timeout-minutes: 15
     runs-on: ubuntu-latest
     container:
-      image: aclemons/slackware:15.0
+      image: aclemons/slackware:current
     steps:
       - uses: actions/download-artifact@v8
         with:

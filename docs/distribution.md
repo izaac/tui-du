@@ -5,8 +5,8 @@ and release/apt workflows are in place. The Nix flake builds on macOS with gnat 
 installs `tui_du` plus the `tui-du` and `tdu` symlinks. The tarball and Slackware staging path is
 checked locally on macOS (`tar tzf` shows `usr/bin/tui_du` and both symlinks). Linux packages are
 built in an Ubuntu 20.04 container (glibc 2.31 floor) and smoke-installed in `debian:stable`,
-`ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:15.0`; v0.1.0 is the first published release.
-The first gh-pages deploy (needs the APT_GPG_KEY secret) and arm64 builds are still to do.
+`ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:current`; v0.1.0 is the first published
+release. The first gh-pages deploy (needs the APT_GPG_KEY secret) and arm64 builds are still to do.
 
 Decisions: static libgnat on Linux is the default (ldd shows only glibc); Flatpak is a non-goal (a
 TUI in its sandbox has no controlling tty).
@@ -62,7 +62,8 @@ to `$out/share/man/man1/tui-du.1.gz`), so `man tui-du` works after install.
   and packaging in `ubuntu:20.04` with Alire's GNAT toolchain and fpm, chowns outputs back to the
   runner user; used by both the Packages and Release workflows.
 - `.github/workflows/packages.yml`: builds packages, then installs and smoke-checks them in
-  `debian:stable`, `ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:15.0` containers.
+  `debian:stable`, `ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:current` containers
+  (Slackware current's glibc runs the glibc 2.31-built binary; Slackware 15.0 also works).
 - `packaging/apt-repo.sh` + `.github/workflows/apt.yml`: signed static APT repo (dpkg-scanpackages +
   apt-ftparchive + gpg clearsign), published to gh-pages. Needs repo secret APT_GPG_KEY (armored
   private key), optional APT_GPG_KEY_ID; enable Pages for gh-pages. The APT workflow is
