@@ -1,0 +1,4 @@
+--skip-total=1
+--dim=yes
+--only-dir=1
+--only-file=1

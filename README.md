@@ -145,6 +145,23 @@ so the linked `tui` library runs with its validation profile and contracts enabl
 - CLI scenarios: `just bbt` builds `bin/tui_du` and runs `bbt docs/cli-tests.md`; install bbt with
   `alr install bbt` and put `~/.alire/bin` on `PATH`, or build it from source.
 
+### Fuzzing
+
+`tests/fuzz/` holds pure Ada stdin harnesses for `Du_CLI.Parse` and the `Du_Calc` core: size and
+format parsing, formatting for every format, percentages, bars, saturation, block costs, shade and
+extent growth, digit and layout arithmetic, truncation, padding and depth shift. They compile the
+app sources directly with
+`-gnat2022 -gnatwa -gnatwe -gnato -gnatVa -gnata -gnaty3 -gnatyM79 -gnaty`, so every Pre/Post
+contract runs, and the harnesses check the CLI Post conditions and key result ranges. Seeds and
+AFL++ dictionaries live in `tests/fuzz/seeds/` and `tests/fuzz/dicts/`.
+
+`just fuzz` runs `tests/fuzz/run_fuzz.sh`, which builds the harnesses with `gprbuild` and on Linux
+runs `afl-fuzz -Q` (AFL++ QEMU mode) for 20 seconds per harness, printing `edges_found`,
+`bitmap_cvg`, crashes and hangs and failing on any crash or hang. On macOS use `just fuzz --smoke`,
+which runs every seed and empty input through the binaries without AFL; the harnesses build and run
+on macOS and Linux. The Fuzz workflow runs the script on `ubuntu-latest` with Nix `gnat`, `gprbuild`
+and `aflplusplus`, and uploads `fuzz-out` logs and crashes as an artifact.
+
 ## SPARK proof
 
 `Du_Calc` holds all size, percent, bar, format and layout arithmetic with `SPARK_Mode On` and

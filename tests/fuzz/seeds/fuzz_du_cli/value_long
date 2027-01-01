@@ -1,0 +1,10 @@
+--depth
+3
+--number-of-lines=5
+--min-size=1MiB
+--output-format=mb
+--terminal-width 100
+--threads=2
+--stack-size=4096
+path1
+path2

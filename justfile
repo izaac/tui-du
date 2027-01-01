@@ -32,6 +32,10 @@ bbt: build
 run *args:
     alr run -- {{args}}
 
+# Fuzz pure-logic harnesses (Linux AFL++ QEMU; use `just fuzz --smoke` on macOS).
+fuzz *args:
+    sh tests/fuzz/run_fuzz.sh {{args}}
+
 # Run dust 1.2.7 vs bin/tui_du across the comparison matrix.
 compare:
     python3 tools/compare_dust.py --tui-du bin/tui_du

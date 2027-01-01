@@ -10,4 +10,7 @@
 /tests/interactive/bin/
 /tests/interactive/alire/
 /tests/interactive/config/
+/tests/fuzz/obj/
+/tests/fuzz/bin/
+/fuzz-out/
 __pycache__/
