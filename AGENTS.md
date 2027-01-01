@@ -2,7 +2,7 @@
 
 ## Project
 
-A small Ada 2022 dust-style disk usage viewer built on the `tui` library (tag `v0.2.1`). It walks
+A small Ada 2022 dust-style disk usage viewer built on the `tui` library (tag `v0.4.0`). It walks
 paths with a read-only POSIX scan, builds a size-sorted tree, renders rows into a `Tui.Buffer` and
 writes plain or ANSI output to stdout as a one-shot CLI. Dust 1.2.7 is the parity baseline. License
 MIT.

@@ -30,10 +30,10 @@ unproved, 0 justified, no `pragma Assume`.
 ## Build and run
 
 You need Alire with a GNAT Ada 2022 toolchain and a sibling checkout of the `tui` library pinned at
-`../tui` (tag `v0.2.1`):
+`../tui` (tag `v0.4.0`):
 
     git clone https://github.com/izaac/tui-du
-    git clone --branch v0.2.1 https://github.com/izaac/tui
+    git clone --branch v0.4.0 https://github.com/izaac/tui
     cd tui-du
     alr build
     alr run -- <path>

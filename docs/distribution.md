@@ -148,7 +148,7 @@ The package installs `tui_du`, `tui-du` and `tdu`. Cloudsmith free tier is a zer
 
 ## Nix
 
-tui-du has `flake.nix` (`packages.default` + dev shell) pinned to `github:izaac/tui/v0.2.1`
+tui-du has `flake.nix` (`packages.default` + dev shell) pinned to `github:izaac/tui/v0.4.0`
 (non-flake input). The package installs `$out/bin/tui_du`, symlinks `$out/bin/tui-du` and
 `$out/bin/tdu`, `$out/share/doc/tui-du/README.md`, `LICENSE-MIT` and `$out/share/man/man1/tui-du.1`.
 Later submit to nixpkgs once stable.
