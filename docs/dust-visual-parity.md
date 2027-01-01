@@ -1,6 +1,6 @@
 # Visual parity with dust
 
-Baseline: dust 1.2.7 (local `dust --version` reports `Dust 1.2.7`, checked 2026-12-31). tui-du 0.1.0
+Baseline: dust 1.2.7 (local `dust --version` reports `Dust 1.2.7`, checked 2026-12-31). tui-du 0.1.1
 was built with `nix build . --no-link --print-out-paths` and run from `$out/bin/tui_du`.
 
 Captures use the deterministic fixture created by `tools/make_visual_fixture.sh`: `.hidden` 500
@@ -41,7 +41,7 @@ write `{dust,tuiding}-80x24-color.raw` and `{dust,tuiding}-80x24-dim-color.raw`.
 
 ## Results
 
-| Capture                             | dust 1.2.7                                     | tui-du 0.1.0                                      | Diff                                                                                |
+| Capture                             | dust 1.2.7                                     | tui-du 0.1.1                                      | Diff                                                                                |
 | ----------------------------------- | ---------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | 80x24 plain `-c -s -w 80`           | `dust-80x24.txt`, 1224 bytes raw, exit 0       | `tuiding-80x24.txt`, 1224 bytes raw, exit 0       | empty (`dust-vs-tuiding-80x24.diff`, 0 bytes); raw streams identical (`cmp` exit 0) |
 | 80x24 no bars `-c -s -w 80 -b`      | `dust-80x24-nobars.txt`, 291 bytes raw, exit 0 | `tuiding-80x24-nobars.txt`, 291 bytes raw, exit 0 | empty                                                                               |
@@ -63,7 +63,7 @@ The text grid drops SGR; compare the raw captures and the table below. tui-du's 
 5, 7, 9 and 10 had red size cells, while row 1 and rows 3, 4, 6 and 8 did not), so dust's color
 bytes are not a stable contract.
 
-| Cell or span                                                | dust 1.2.7 observed                                                          | tui-du 0.1.0                                                                                                                    | SGR difference                                                                     |
+| Cell or span                                                | dust 1.2.7 observed                                                          | tui-du 0.1.1                                                                                                                    | SGR difference                                                                     |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Directory name cell, including padding to the bar separator | Bold blue over the padded name span (`ESC[1;34m...ESC[0m`)                   | Bold blue over the padded name span (`ESC[1;34m...ESC[0m`)                                                                      | same mapping; root directory and nested directories match                          |
 | Root total row size cell, including leading size padding    | Red on some rows; root row red in capture (`ESC[31m 26KiESC[0m`)             | Always red on the root total row size cell including padding (`ESC[31m 26KiESC[0m`)                                             | tui-du deterministic; only root size is red                                        |

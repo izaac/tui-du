@@ -58,7 +58,7 @@ package Du_CLI is
    type String_List is
      array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
-   Version : constant String := "0.1.0";
+   Version : constant String := "0.1.1";
 
    function Parse (Args : String_List) return Parse_Result with
      Post =>

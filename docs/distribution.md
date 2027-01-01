@@ -20,7 +20,7 @@ in the macOS tarball) and two symlinks in the same directory:
 - `tdu` -> `tui_du` (short alias)
 
 Nothing is installed as `du` or `dust`; those names are never shadowed. The smoke script checks the
-canonical binary and verifies each alias that exists prints the same `tui-du 0.1.0` version line.
+canonical binary and verifies each alias that exists prints the same `tui-du 0.1.1` version line.
 
 ## Build once, package many
 

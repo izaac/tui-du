@@ -1,6 +1,6 @@
 name = "tui_du"
 description = "Dust-style disk usage viewer for the terminal, built on the tui library"
-version = "0.1.0"
+version = "0.1.1"
 
 authors = ["Izaac Zavaleta"]
 maintainers = ["Izaac Zavaleta <izaac@linux.com>"]

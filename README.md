@@ -11,7 +11,7 @@ deliberate, deterministic deviations documented below and in [docs/parity.md](do
 
 ## Status
 
-Version 0.1.0. The implemented surface covers the dust 1.2.7 core: depth limits, line limits, full
+Version 0.1.1. The implemented surface covers the dust 1.2.7 core: depth limits, line limits, full
 paths, apparent sizes and disk blocks, reverse order, colors, percent bars, bar side, minimum size
 filter, screen-reader output, total-row skip, file counts, hidden filter, terminal width, only-dir
 and only-file views, output formats, and strict option parsing. Regex filters, file type and time
@@ -73,7 +73,7 @@ Or build with Nix:
 - `-o`, `--output-format <FORMAT>`: `si`, `b`, `k`, `m`, `g`, `t`, `kb`, `mb`, `gb` or `tb`.
 - `-S`, `--stack-size <STACK_SIZE>`: accepted and ignored (deprecated in dust).
 - `-h`, `--help`: print usage and options, then exit 0.
-- `-V`, `--version`: print `tui-du 0.1.0` and exit 0.
+- `-V`, `--version`: print `tui-du 0.1.1` and exit 0.
 - `--`: end of options; following arguments are paths even if they start with `-`.
 - `PATH...`: one or more files or directories (default `.`). Multiple paths share one virtual total
   root.
