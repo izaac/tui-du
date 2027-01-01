@@ -1,5 +1,7 @@
 # tui-du
 
+![tui-du icon](docs/icon.png)
+
 Dust-style disk usage viewer for the terminal, written in Ada 2022 on top of the `tui` terminal UI
 library.
 
@@ -11,7 +13,7 @@ deliberate, deterministic deviations documented below and in [docs/parity.md](do
 
 ## Status
 
-Version 0.1.1. The implemented surface covers the dust 1.2.7 core: depth limits, line limits, full
+Version 0.1.2. The implemented surface covers the dust 1.2.7 core: depth limits, line limits, full
 paths, apparent sizes and disk blocks, reverse order, colors, percent bars, bar side, minimum size
 filter, screen-reader output, total-row skip, file counts, hidden filter, terminal width, only-dir
 and only-file views, output formats, and strict option parsing. Regex filters, file type and time
@@ -73,7 +75,7 @@ Or build with Nix:
 - `-o`, `--output-format <FORMAT>`: `si`, `b`, `k`, `m`, `g`, `t`, `kb`, `mb`, `gb` or `tb`.
 - `-S`, `--stack-size <STACK_SIZE>`: accepted and ignored (deprecated in dust).
 - `-h`, `--help`: print usage and options, then exit 0.
-- `-V`, `--version`: print `tui-du 0.1.1` and exit 0.
+- `-V`, `--version`: print `tui-du 0.1.2` and exit 0.
 - `--`: end of options; following arguments are paths even if they start with `-`.
 - `PATH...`: one or more files or directories (default `.`). Multiple paths share one virtual total
   root.
@@ -140,6 +142,8 @@ so the linked `tui` library runs with its validation profile and contracts enabl
   mismatch prints a line diff and fails.
 - Tool self-test: `python3 tools/test_ansi_screen.py` checks the ANSI screen parser
   deterministically.
+- CLI scenarios: `just bbt` builds `bin/tui_du` and runs `bbt docs/cli-tests.md`; install bbt with
+  `alr install bbt` and put `~/.alire/bin` on `PATH`, or build it from source.
 
 ## SPARK proof
 
@@ -160,6 +164,20 @@ Or add the flake as an input and use `packages.<system>.tui-du`. The Nix package
 canonical `bin/tui_du` binary plus the `tui-du` and short `tdu` alias symlinks, README, license and
 man page.
 
+### AppImage (Linux x86_64, non-NixOS)
+
+Download `tui-du-<version>-x86_64.AppImage` from the GitHub Release and check it against
+`SHA256SUMS`:
+
+    chmod +x tui-du-*.AppImage
+    ./tui-du-*.AppImage <path>
+
+The AppImage is built on Ubuntu 20.04 (glibc 2.31 floor) and bundles the binary, man page and docs.
+The desktop entry runs `tui-du` in a terminal. Without FUSE (containers, some distros, NixOS), run
+`./tui-du-*.AppImage --appimage-extract-and-run <path>` or use `appimage-run` on NixOS. To use the
+`tui-du` or `tdu` aliases directly, extract with `./tui-du-*.AppImage --appimage-extract` and run
+`squashfs-root/usr/bin/tui-du` or `squashfs-root/usr/bin/tdu`.
+
 ### From source
 
 Install with Alire from a source checkout:
@@ -167,10 +185,11 @@ Install with Alire from a source checkout:
     alr build --release
     alr install
 
-The release workflows build deb, rpm, Slackware tgz and tarball packages plus macOS tarballs; every
-package installs `usr/bin/tui_du` with `usr/bin/tui-du` and `usr/bin/tdu` symlinks and the man page
-`usr/share/man/man1/tui-du.1`. See [docs/distribution.md](docs/distribution.md) for the pipeline.
-None of the names shadows `du` or `dust`.
+The release workflows build deb, rpm, Slackware tgz, tarball and AppImage packages plus macOS
+tarballs; every package installs `usr/bin/tui_du` with `usr/bin/tui-du` and `usr/bin/tdu` symlinks
+and the man page `usr/share/man/man1/tui-du.1` (aliases are inside the AppDir after extraction). See
+[docs/distribution.md](docs/distribution.md) for the pipeline. None of the names shadows `du` or
+`dust`.
 
 ## CLI tools using the tui library
 

@@ -1,26 +1,30 @@
 # Distribution pipeline for tui-du
 
-Status (2026-12-31): the packaging script, pty smoke, package-install CI, APT repo script, Nix flake
-and release/apt workflows are in place. The Nix flake builds on macOS with gnat + gprbuild and
-installs `tui_du` plus the `tui-du` and `tdu` symlinks. The tarball and Slackware staging path is
-checked locally on macOS (`tar tzf` shows `usr/bin/tui_du` and both symlinks). Linux packages are
-built in an Ubuntu 20.04 container (glibc 2.31 floor) and smoke-installed in `debian:stable`,
-`ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:current`; v0.1.0 is the first published
-release. The first gh-pages deploy (needs the APT_GPG_KEY secret) and arm64 builds are still to do.
+Status (2026-12-31): the packaging script, pty smoke, package-install CI, APT repo script, Nix
+flake, AppImage packaging and release/apt workflows are in place. The Nix flake builds on macOS with
+gnat + gprbuild and installs `tui_du` plus the `tui-du` and `tdu` symlinks. The tarball and
+Slackware staging path is checked locally on macOS (`tar tzf` shows `usr/bin/tui_du` and both
+symlinks). Linux packages, including the x86_64 AppImage, are built in an Ubuntu 20.04 container
+(glibc 2.31 floor) and smoke-installed in `debian:stable`, `ubuntu:24.04`, `rockylinux:9` and
+`aclemons/slackware:current`; the AppImage is smoke-run on `ubuntu-latest`. v0.1.0 is the first
+published release. The first gh-pages deploy (needs the APT_GPG_KEY secret) and arm64 builds are
+still to do.
 
 Decisions: static libgnat on Linux is the default (ldd shows only glibc); Flatpak is a non-goal (a
 TUI in its sandbox has no controlling tty).
 
 ## Executable names and aliases
 
-Every package, tarball and installer ships the canonical binary `/usr/bin/tui_du` (or `bin/tui_du`
-in the macOS tarball) and two symlinks in the same directory:
+Every package, tarball, AppImage and installer ships the canonical binary `/usr/bin/tui_du` (or
+`bin/tui_du` in the macOS tarball) and two symlinks in the same directory:
 
 - `tui-du` -> `tui_du` (hyphenated package and man page name)
 - `tdu` -> `tui_du` (short alias)
 
 Nothing is installed as `du` or `dust`; those names are never shadowed. The smoke script checks the
-canonical binary and verifies each alias that exists prints the same `tui-du 0.1.1` version line.
+canonical binary and verifies each alias that exists prints the same `tui-du 0.1.2` version line. In
+the AppImage the desktop entry launches `tui-du`; the alias symlinks live in `usr/bin` inside the
+AppDir and are usable after extraction with `--appimage-extract`.
 
 ## Build once, package many
 
@@ -44,6 +48,7 @@ canonical binary and verifies each alias that exists prints the same `tui-du 0.1
 | RHEL/Fedora/Rocky | fpm -t rpm + rpmbuild    | Same staged tree; Requires glibc; License MIT, Group utils. Install smoke in CI.                 |
 | Slackware         | tar + install/slack-desc | No fpm target; script packs .tgz, installpkg in CI.                                              |
 | Tarball           | tar.gz                   | usr/ tree only, with aliases preserved as symlinks.                                              |
+| AppImage          | appimagetool             | Linux x86_64 only; AppDir with AppRun, desktop entry and icons. Smoke-run FUSE-free in CI.       |
 | macOS tarball     | tar.gz                   | bin/tui_du plus bin/tui-du and bin/tdu symlinks, README, LICENSE, docs.                          |
 | Arch (optional)   | makepkg PKGBUILD         | Easy add later.                                                                                  |
 | Nix               | flake packages.default   | gnat + gprbuild, generated alr config projects; installs binary plus aliases, docs and man page. |
@@ -51,19 +56,75 @@ canonical binary and verifies each alias that exists prints the same `tui-du 0.1
 Every format includes the man page at `usr/share/man/man1/tui-du.1` (Nix installs and compresses it
 to `$out/share/man/man1/tui-du.1.gz`), so `man tui-du` works after install.
 
+## AppImage (Linux x86_64)
+
+`packaging/package.sh <version> amd64 appimage` stages the same tree as an AppDir and runs
+appimagetool, writing `tui-du-<version>-x86_64.AppImage` to the repo root. AppImage is x86_64 only;
+the script exits 2 on any other arch. The AppDir contains:
+
+- `usr/bin/tui_du` plus the `usr/bin/tui-du` and `usr/bin/tdu` alias symlinks
+- `usr/share/doc/tui-du/` (README, LICENSE-MIT, parity and distribution docs) and
+  `usr/share/man/man1/tui-du.1`
+- `usr/share/applications/tui-du.desktop` and `usr/share/icons/hicolor/256x256/apps/tui-du.png`
+- AppDir root: `AppRun`, `tui-du.desktop`, `tui-du.png` (256x256) and `.DirIcon`
+
+`AppRun` resolves its own directory and execs `usr/bin/tui-du`. The desktop entry uses
+`Exec=tui-du`, `Icon=tui-du`, `Terminal=true` and `Categories=Utility;`, so a desktop launcher opens
+a terminal. The stage directory is removed after packaging.
+
+Environment variables: `APPIMAGETOOL` selects the tool (default `appimagetool` from `PATH`);
+`APPIMAGE_RUNTIME` is optional and, when set, is passed as `--runtime-file` to embed a pinned type2
+runtime. When the tool file has the AppImage magic (`AI` at offset 8) the script invokes it with
+`--appimage-extract-and-run --no-appstream`, so an appimagetool AppImage runs without FUSE or a
+native glibc match. Native binaries and stub scripts (no AppImage magic) are called directly with
+`--no-appstream`. `desktop-file-validate` runs when available.
+
+Pinning: `packaging/build-linux-packages.sh` pins the Ubuntu 20.04 base image digest
+`ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` (resolved
+2026-12-31 with `skopeo inspect --override-os linux --override-arch amd64`). The AppImage therefore
+has a glibc 2.31 floor, same as the other Linux packages. `packaging/docker-build-packages.sh`
+downloads the tooling into `/tmp/appimage-tools` and verifies sha256 before packaging:
+
+- appimagetool:
+  `https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage`
+  (continuous build 370, git 11d54c9), sha256
+  `e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03`
+- runtime: `https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64`,
+  sha256 `617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46`
+
+Both URLs point at upstream "continuous" assets, so the sha256 check fails loudly if upstream
+rebuilds them; update URL, version note and hash together. The runtime is passed through
+`APPIMAGE_RUNTIME` so the build does not download it again or use a moving runtime.
+
+FUSE: AppImages normally mount through FUSE. Where FUSE is unavailable (containers, some distros,
+NixOS), run `./tui-du-<version>-x86_64.AppImage --appimage-extract-and-run <path>` or use
+`appimage-run` on NixOS. On NixOS a generic dynamically linked AppImage fails direct execution with
+a stub-ld error, so use `appimage-run` or `--appimage-extract-and-run` inside an FHS sandbox. The
+`--appimage-extract` option unpacks `squashfs-root/` without FUSE, exposing `usr/bin/tui-du` and
+`usr/bin/tdu` aliases alongside the canonical `usr/bin/tui_du`.
+
+Release assets: `SHA256SUMS` includes `tui-du-*.AppImage`; the release workflow uploads
+`tui-du/tui-du-*.AppImage`, and the Packages workflow uploads it as an artifact and runs
+`appimage-smoke` on `ubuntu-latest`: `--appimage-extract-and-run --version`, a fixture render with
+`-c -s -w 80`, and an extraction check for the aliases, desktop entry, man page and icon.
+
 ## Tested pipeline pieces
 
-- `packaging/package.sh`: deb, rpm, slackware, tarball; idempotent (cleans old outputs first);
-  stages the two alias symlinks.
+- `packaging/package.sh`: deb, rpm, slackware, tarball, appimage; idempotent (cleans old outputs
+  first); stages the two alias symlinks; AppImage staging adds AppRun, desktop entry and icons.
 - `packaging/smoke-pty.sh`: runs the installed `/usr/bin/tui_du` under `script(1)`, strips ANSI
   escapes, asserts tree/bar glyphs and the percent column, checks the version line and any
   `tui-du`/`tdu` aliases next to the binary.
 - `packaging/build-linux-packages.sh` + `packaging/docker-build-packages.sh`: runs the Linux build
-  and packaging in `ubuntu:20.04` with Alire's GNAT toolchain and fpm, chowns outputs back to the
-  runner user; used by both the Packages and Release workflows.
+  and packaging in
+  `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` with
+  Alire's GNAT toolchain, fpm and the pinned AppImage toolkit, chowns outputs back to the runner
+  user; used by both the Packages and Release workflows.
+- `packaging/icons/tui-du.png`: 256x256 PNG used for the AppDir icon, `.DirIcon` and hicolor theme.
 - `.github/workflows/packages.yml`: builds packages, then installs and smoke-checks them in
   `debian:stable`, `ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:current` containers
-  (Slackware current's glibc runs the glibc 2.31-built binary; Slackware 15.0 also works).
+  (Slackware current's glibc runs the glibc 2.31-built binary; Slackware 15.0 also works) and
+  smoke-runs the AppImage in `appimage-smoke` with `--appimage-extract-and-run` (no FUSE).
 - `packaging/apt-repo.sh` + `.github/workflows/apt.yml`: signed static APT repo (dpkg-scanpackages +
   apt-ftparchive + gpg clearsign), published to gh-pages. Needs repo secret APT_GPG_KEY (armored
   private key), optional APT_GPG_KEY_ID; enable Pages for gh-pages. The APT workflow is
@@ -95,8 +156,8 @@ Later submit to nixpkgs once stable.
 ## Release flow
 
 - Tag `vX.Y.Z` matching alire.toml version.
-- release.yml: build static binaries, package, checksums, GitHub Release assets; macOS tarball
-  includes the aliases.
+- release.yml: build static binaries, package (including the x86_64 AppImage), checksums, GitHub
+  Release assets; macOS tarball includes the aliases.
 - Optional later: COPR for RPM, Alire index entries, Arch.
 
 ## Security and hygiene

@@ -406,8 +406,8 @@ package body Test_Cli is
       pragma Unreferenced (T);
       Help : constant String := Help_Text;
    begin
-      Assert (Version = "0.1.1", "version matches alire.toml");
-      Assert (Version_Text = "tui-du 0.1.1", "version banner");
+      Assert (Version = "0.1.2", "version matches alire.toml");
+      Assert (Version_Text = "tui-du 0.1.2", "version banner");
       Assert (Contains (Help, "Usage: tui-du [OPTIONS] [PATH]..."),
               "usage line");
       Assert (Contains (Help, "-h, --help"), "help flag");

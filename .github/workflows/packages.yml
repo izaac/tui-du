@@ -36,6 +36,7 @@ jobs:
             tui-du/*.rpm
             tui-du/*.tgz
             tui-du/*.tar.gz
+            tui-du/*.AppImage
       - name: Upload smoke script
         uses: actions/upload-artifact@v7
         with:
@@ -136,3 +137,42 @@ jobs:
             grep -q 'tui_du' /var/log/packages/tui-du-* || exit 1
             echo "PASS: package installed"
           fi
+
+  appimage-smoke:
+    needs: build-packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: pkg
+      - name: Smoke AppImage
+        run: |
+          appimage=$(realpath pkg/tui-du-*.AppImage)
+          version=$(basename "$appimage" | sed -E 's/^tui-du-(.*)-x86_64\.AppImage$/\1/')
+          chmod +x "$appimage"
+          "$appimage" --appimage-extract-and-run --version \
+            | grep -Fx "tui-du $version"
+          mkdir -p /tmp/smoke/sub
+          head -c 4096 /dev/zero > /tmp/smoke/alpha.bin
+          head -c 2048 /dev/zero > /tmp/smoke/sub/beta.bin
+          "$appimage" --appimage-extract-and-run -c -s -w 80 /tmp/smoke \
+            > /tmp/smoke/appimage.txt
+          cat /tmp/smoke/appimage.txt
+          grep -q 'alpha.bin' /tmp/smoke/appimage.txt
+          grep -q 'beta.bin' /tmp/smoke/appimage.txt
+          grep -q '%' /tmp/smoke/appimage.txt
+          grep -q '──' /tmp/smoke/appimage.txt
+          mkdir -p /tmp/appimage-extract
+          (cd /tmp/appimage-extract && "$appimage" --appimage-extract >/dev/null)
+          root=/tmp/appimage-extract/squashfs-root
+          test -x "$root/AppRun"
+          test -x "$root/usr/bin/tui_du"
+          test "$(readlink "$root/usr/bin/tui-du")" = tui_du
+          test "$(readlink "$root/usr/bin/tdu")" = tui_du
+          test -f "$root/tui-du.desktop"
+          test -f "$root/usr/share/applications/tui-du.desktop"
+          test -f "$root/usr/share/man/man1/tui-du.1"
+          test -f "$root/usr/share/icons/hicolor/256x256/apps/tui-du.png"
+          test -f "$root/usr/share/doc/tui-du/README.md"

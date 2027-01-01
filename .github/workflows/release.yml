@@ -1,7 +1,7 @@
 name: Release
 
 # Builds static Linux packages on tag push and attaches them (plus SHA256SUMS)
-# to the GitHub Release. Artifacts: deb, rpm, Slackware tgz, tarball.
+# to the GitHub Release. Artifacts: deb, rpm, Slackware tgz, tarball, AppImage.
 on:
   push:
     tags: ["v*"]
@@ -32,7 +32,7 @@ jobs:
         working-directory: tui-du
         run: |
           sha256sum tui-du_*.deb tui-du-*.rpm tui-du-*.tgz \
-            tui-du-*.tar.gz > SHA256SUMS
+            tui-du-*.tar.gz tui-du-*.AppImage > SHA256SUMS
           cat SHA256SUMS
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
@@ -43,6 +43,7 @@ jobs:
             tui-du/tui-du-*.rpm
             tui-du/tui-du-*.tgz
             tui-du/tui-du-*.tar.gz
+            tui-du/tui-du-*.AppImage
             tui-du/SHA256SUMS
 
   release-macos:

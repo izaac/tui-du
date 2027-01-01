@@ -12,6 +12,22 @@ validate:
 test:
     alr test
 
+# Run bbt CLI scenarios (needs bbt: alr install bbt, or build from source).
+bbt: build
+    #!/bin/sh
+    set -eu
+    if command -v bbt >/dev/null 2>&1; then
+        run_bbt=bbt
+    elif [ -x "$HOME/.alire/bin/bbt" ]; then
+        run_bbt="$HOME/.alire/bin/bbt"
+    else
+        echo "bbt not found; install it with: alr install bbt" >&2
+        exit 1
+    fi
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    "$run_bbt" --tmp_dir "$tmp" docs/cli-tests.md
+
 # Run against the given arguments.
 run *args:
     alr run -- {{args}}
@@ -34,11 +50,11 @@ prove:
 nix-build:
     nix build . --print-out-paths
 
-# Build deb, rpm, Slackware tgz and tarball from the built binary.
+# Build deb, rpm, Slackware tgz, tarball and AppImage from the built binary.
 packages version arch="amd64":
     #!/bin/sh
     set -eu
-    for fmt in deb rpm slackware tarball; do
+    for fmt in deb rpm slackware tarball appimage; do
         sh packaging/package.sh "{{version}}" "{{arch}}" "$fmt"
     done
 

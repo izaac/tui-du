@@ -15,10 +15,15 @@ PARENT=$(CDPATH= cd -- "$ROOT/.." && pwd)
 
 OWNER=$(id -u):$(id -g)
 
+# Pin the Ubuntu 20.04 base image digest (resolved 2026-12-31 with
+# `skopeo inspect --override-os linux --override-arch amd64
+# docker://docker.io/library/ubuntu:20.04`).
+UBUNTU_IMAGE="ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214"
+
 exec docker run --rm \
    -e OWNER="$OWNER" \
    -v "$PARENT/tui:/work/tui" \
    -v "$ROOT:/work/tui-du" \
    -w /work/tui-du \
-   ubuntu:20.04 \
+   "$UBUNTU_IMAGE" \
    bash /work/tui-du/packaging/docker-build-packages.sh
