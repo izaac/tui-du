@@ -1,6 +1,6 @@
 # tui-du
 
-<p align="center"><img src="docs/icon.png" alt="tui-du icon" width="128"></p>
+<p align="center"><img src="docs/icon.png?v=2" alt="tui-du icon" width="128"></p>
 
 Dust-style disk usage viewer for the terminal, written in Ada 2022 on top of the `tui` terminal UI
 library.
