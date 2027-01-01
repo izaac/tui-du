@@ -67,6 +67,10 @@ for intent only.
 
 ## Hard rules
 
+- Priority order: aviation-grade robustness first (bounds safety, SPARK-proved numeric core,
+  deterministic tests, read-only scanning), then dust parity. A parity or visual deviation is
+  acceptable only when it protects robustness or correctness, and it must be documented in
+  docs/parity.md.
 - No ncurses, no Rust, no downloaded toolchains; pure Ada plus Interfaces.C (the C shim for
   variadic/struct-stat POSIX calls, and GNAT runtime units).
 - No GPL dependencies in the root manifest.
