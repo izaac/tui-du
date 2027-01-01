@@ -11,7 +11,7 @@ tags = ["tui", "disk-usage", "du", "dust", "terminal"]
 executables = ["tui_du"]
 
 [[depends-on]]
-tui = "~0.2.1"
+tui = "~0.3.0"
 
 [[pins]]
 tui = { path='../tui' }
