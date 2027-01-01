@@ -2,7 +2,7 @@
 
 Purpose: track how the Ada `tui-du` app covers the feature surface of dust, option by option and
 behavior by behavior, with the status of each item and the evidence behind it. This document is
-descriptive, not a design spec. Version 0.1.2 closed 2026-12-31; kept current per the update rule
+descriptive, not a design spec. Version 0.1.3 closed 2026-12-31; kept current per the update rule
 below.
 
 Baseline: dust 1.2.7, verified from local `dust --version` and `dust --help` on 2026-12-31. Sources:
@@ -31,7 +31,7 @@ bytes and exit codes; see `tools/README.md`, `docs/dust-visual-parity.md` and
 | Non-goal | 3     |
 | Total    | 63    |
 
-tui-du 0.1.2 baseline: single-threaded read-only walk with `lstat(2)` (never follows symlinks),
+tui-du 0.1.3 baseline: single-threaded read-only walk with `lstat(2)` (never follows symlinks),
 disk-block and apparent sizes, filecount mode, size-sorted tree with dust ordering and ties, one
 virtual total root for multiple paths, `Tui.Buffer` rendering with tree connectors and shaded
 percent bars, deterministic ANSI palette, screen-reader columns, output formats, strict

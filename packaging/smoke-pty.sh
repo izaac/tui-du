@@ -27,11 +27,11 @@ LC_ALL=C grep -aq "$(printf '\342\224')" "$STRIP" || fail "no tree connector gly
 grep -aq '100%' "$STRIP" || fail "total row percentage not rendered"
 grep -aq '%' "$STRIP" || fail "no percent column"
 # The aliases must resolve to the same version string.
-"$BIN" --version | grep -q '^tui-du 0\.1\.2$' || fail "version line mismatch"
+"$BIN" --version | grep -q '^tui-du 0\.1\.3$' || fail "version line mismatch"
 for alias in tui-du tdu; do
    candidate=$(dirname "$BIN")/$alias
    if [ -e "$candidate" ]; then
-      "$candidate" --version | grep -q '^tui-du 0\.1\.2$' \
+      "$candidate" --version | grep -q '^tui-du 0\.1\.3$' \
          || fail "alias $alias version line mismatch"
    fi
 done

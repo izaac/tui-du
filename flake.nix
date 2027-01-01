@@ -22,7 +22,7 @@
     packages = forAllSystems (pkgs: let
       tui-du = pkgs.stdenv.mkDerivation {
         pname = "tui-du";
-        version = "0.1.2";
+        version = "0.1.3";
         src = ./.;
 
         nativeBuildInputs = [pkgs.gnat pkgs.gprbuild];
@@ -66,7 +66,7 @@
           cat > "$TMPDIR/work/tui-du/config/tui_du_config.gpr" <<EOF
           with "tui.gpr";
           abstract project Tui_Du_Config is
-             Crate_Version := "0.1.2";
+             Crate_Version := "0.1.3";
              Crate_Name := "tui_du";
              Alire_Host_OS := "$host_os";
              Ada_Compiler_Switches := External_As_List ("ADAFLAGS", " ");
@@ -81,7 +81,7 @@
           pragma Style_Checks (Off);
           package Tui_Du_Config is
              pragma Pure;
-             Crate_Version : constant String := "0.1.2";
+             Crate_Version : constant String := "0.1.3";
              Crate_Name : constant String := "tui_du";
              Alire_Host_OS : constant String := "$host_os";
              type Build_Profile_Kind is (release, validation, development);

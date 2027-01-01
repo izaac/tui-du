@@ -374,7 +374,7 @@ begin
       end;
       Cln := To_Unbounded_String (Strip_ANSI (To_String (Raw)));
       Report (St = 0, "--version exits 0");
-      Report (Trim_Text (To_String (Cln)) = "tui-du 0.1.2",
+      Report (Trim_Text (To_String (Cln)) = "tui-du 0.1.3",
               "--version prints exact line");
 
       --  7. --help contains Usage: and exits 0.

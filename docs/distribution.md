@@ -22,7 +22,7 @@ Every package, tarball, AppImage and installer ships the canonical binary `/usr/
 - `tdu` -> `tui_du` (short alias)
 
 Nothing is installed as `du` or `dust`; those names are never shadowed. The smoke script checks the
-canonical binary and verifies each alias that exists prints the same `tui-du 0.1.2` version line. In
+canonical binary and verifies each alias that exists prints the same `tui-du 0.1.3` version line. In
 the AppImage the desktop entry launches `tui-du`; the alias symlinks live in `usr/bin` inside the
 AppDir and are usable after extraction with `--appimage-extract`.
 
