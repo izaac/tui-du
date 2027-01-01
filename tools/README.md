@@ -3,6 +3,11 @@
 Small dependency-free Python tools used to compare terminal output visually (dust vs tui-du, layout
 regressions, color and text evidence).
 
+`ansi_screen.py`, `pty_capture.py` and `test_ansi_screen.py` are shared symlinks into
+`../../tui/tools/` (canonical in the `tui` repo, see `../tui/tools/README.md`). Running them from
+this repository requires the sibling `tui` checkout at `../tui`. `tools/README.md` is specific to
+tui-du.
+
 - `pty_capture.py`: runs a command on a fresh pty with a fixed window size and records the raw ANSI
   stream. Interactive commands are stopped after `--seconds` with `q` and Ctrl-C; one-shot commands
   such as tui-du exit on their own and the capture finishes immediately without sending exit keys.
