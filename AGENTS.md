@@ -25,10 +25,13 @@ before changing how this app uses `Tui.Buffer`, `Tui.Style` or the ANSI backend.
   checks and Hypothesis property tests through the shared `tools/py_check.sh` symlink with pinned
   nixpkgs tools; see docs/development.md "Python security audit". `just py-fmt` and `just py-test`
   are the formatting and test-only subsets.
-- Shared tools: `tools/` files are relative symlinks into the sibling `../tui-support` checkout
-  pinned at signed tag `v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`), except the
+- Shared tools: `tools/` files, test-only `tests/interactive/src/*` and
+  `tests/fuzz/src/fuzz_support.*` are relative symlinks into the sibling `../tui-support` checkout
+  pinned at signed tag `v0.1.1` (`38cf060b48e501497f4b889c5f3d83d329574e34`), except the
   app-specific `compare_dust.py`, `test_compare_dust_properties.py`, `make_visual_fixture.sh` and
-  `README.md`. Local clones need `tui-support` next to `tui-du`.
+  `README.md`. `tests/fuzz/run_fuzz.sh` and `packaging/*.sh` are thin wrappers sourcing shared
+  support scripts, with per-app metadata in `packaging/app.conf`; S3a support files require the next
+  signed tag `v0.1.1`. Local clones need `tui-support` next to `tui-du`.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 - Proof: `gnatprove -P prove.gpr --level=2 -j8 --timeout=5` (see .github/workflows/prove.yml).
 - C audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink into `../tui-support` over
@@ -55,7 +58,8 @@ for intent only.
 - tools/: relative symlinks into `../tui-support/tools/` for shared capture, ANSI screen, GNATdoc
   and gate scripts, plus app-specific `compare_dust.py`, its property test and visual fixture
   script.
-- packaging/: package staging, pty smoke and APT repo scripts.
+- packaging/: `app.conf` metadata plus thin wrappers into `../tui-support/packaging/`; icons, man
+  page and docs stay here.
 
 ## Commits (house style, same as tui)
 

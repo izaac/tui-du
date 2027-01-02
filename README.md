@@ -30,13 +30,13 @@ unproved, 0 justified, no `pragma Assume`.
 ## Build and run
 
 You need Alire with a GNAT Ada 2022 toolchain and sibling checkouts of the `tui` library pinned at
-`../tui` (tag `v0.4.0`) and `tui-support` at signed tag `v0.1.0`
-(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) for the symlinked tools and gates:
+`../tui` (tag `v0.4.0`) and `tui-support` at signed tag `v0.1.1`
+(`38cf060b48e501497f4b889c5f3d83d329574e34`) for the symlinked tools and gates:
 
     git clone https://github.com/izaac/tui-du
     git clone --branch v0.4.0 https://github.com/izaac/tui
     git clone https://github.com/izaac/tui-support
-    git -C tui-support checkout v0.1.0
+    git -C tui-support checkout v0.1.1
     cd tui-du
     alr build
     alr run -- <path>
@@ -131,8 +131,10 @@ method, exact commands, palette table and diff results are in
 ## Tests
 
 Python tooling and the dust comparison harness are checked by `just py-check` (ruff, format, mypy
-strict, bandit and Hypothesis property tests) using pinned nixpkgs tools; shared tools are symlinks
-into the sibling `../tui-support` checkout pinned at signed tag `v0.1.0`.
+strict, bandit and Hypothesis property tests) using pinned nixpkgs tools; shared tools, the
+test-only pty bridge/capture filter, fuzz support and packaging scripts come from the sibling
+`../tui-support` checkout pinned at signed tag `v0.1.1` (S3a shared files need the next signed tag
+`v0.1.1`).
 
 `alr test` runs `tests/run_all.sh`, which builds the `tests/` crate, runs the headless AUnit suite,
 builds `bin/tui_du` with the validation profile, builds the pty driver in `tests/interactive/` and
@@ -152,7 +154,7 @@ so the linked `tui` library runs with its validation profile and contracts enabl
 - CLI scenarios: `just bbt` builds `bin/tui_du` and runs `bbt docs/cli-tests.md`; install bbt with
   `alr install bbt` and put `~/.alire/bin` on `PATH`, or build it from source.
 - C shim security audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink from
-  `../tui-support` (pinned at signed tag `v0.1.0`, `9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) over
+  `../tui-support` (pinned at signed tag `v0.1.1`, `38cf060b48e501497f4b889c5f3d83d329574e34`) over
   `src/du_posix_c.c` and `tests/interactive/src/pty_bridge.c` (strict C11 compile, analyzers,
   ASan/UBSan harnesses, Valgrind on Linux and CBMC); CI runs the standalone
   `.github/workflows/c-audit.yml` with SHA-pinned checkouts of `tui-support` and `tui-du` and
@@ -169,14 +171,16 @@ app sources directly with
 contract runs, and the harnesses check the CLI Post conditions and key result ranges. Seeds and
 AFL++ dictionaries live in `tests/fuzz/seeds/` and `tests/fuzz/dicts/`.
 
-`just fuzz` runs `tests/fuzz/run_fuzz.sh`, which builds the harnesses with `gprbuild`. On Linux the
-default runs `afl-fuzz -Q` (coverage-guided AFL++ QEMU mode) for 20 seconds per harness, printing
-`edges_found`, `bitmap_cvg`, crashes and hangs and failing on any crash or hang; `--dumb` uses AFL++
-dumb mutation mode (`-n`) without QEMU. On macOS use `just fuzz --smoke`, which runs every seed and
-empty input through the binaries without AFL; `--dumb` falls back to the same smoke run. The Fuzz
-workflow runs the script with `--dumb` on `ubuntu-latest` with Nix `gnat`, `gprbuild` and
-`aflplusplus`, because the QEMU fork server fails on the GitHub runner, and uploads the tarred
-`fuzz-artifacts.tgz` logs and crashes as a single artifact.
+`just fuzz` runs `tests/fuzz/run_fuzz.sh`, a thin wrapper around the shared runner in
+`../tui-support/fuzz/` (harness list, seeds and dictionaries stay in `tui-du`), which builds the
+harnesses with `gprbuild`. On Linux the default runs `afl-fuzz -Q` (coverage-guided AFL++ QEMU mode)
+for 20 seconds per harness, printing `edges_found`, `bitmap_cvg`, crashes and hangs and failing on
+any crash or hang; `--dumb` uses AFL++ dumb mutation mode (`-n`) without QEMU. On macOS use
+`just fuzz --smoke`, which runs every seed and empty input through the binaries without AFL;
+`--dumb` falls back to the same smoke run. The Fuzz workflow runs the script with `--dumb` on
+`ubuntu-latest` with Nix `gnat`, `gprbuild` and `aflplusplus`, because the QEMU fork server fails on
+the GitHub runner, and uploads the tarred `fuzz-artifacts.tgz` logs and crashes as a single
+artifact.
 
 ## SPARK proof
 

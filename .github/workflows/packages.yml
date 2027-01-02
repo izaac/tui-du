@@ -18,6 +18,15 @@ jobs:
         with:
           persist-credentials: false
           path: tui-du
+      # Shared packaging scripts and pins live in the sibling tui-support
+      # checkout; pin the signed v0.1.1 tag by commit SHA.
+      - name: Checkout tui-support v0.1.1
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: izaac/tui-support
+          ref: 38cf060b48e501497f4b889c5f3d83d329574e34 # v0.1.1 signed tag
+          path: tui-support
+          persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
@@ -43,7 +52,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smoke
-          path: tui-du/packaging/smoke-pty.sh
+          path: |
+            tui-du/packaging/smoke-pty.sh
+            tui-du/packaging/app.conf
+            tui-support/packaging/smoke-pty.sh
 
   install-deb:
     needs: build-packages
@@ -76,7 +88,7 @@ jobs:
           mkdir -p /tmp/smoke/sub
           head -c 4096 /dev/zero > /tmp/smoke/alpha.bin
           head -c 2048 /dev/zero > /tmp/smoke/sub/beta.bin
-          sh smoke/smoke-pty.sh /usr/bin/tui_du /tmp/smoke
+          sh smoke/tui-du/packaging/smoke-pty.sh /usr/bin/tui_du /tmp/smoke
 
   install-rpm:
     needs: build-packages
@@ -104,7 +116,7 @@ jobs:
           mkdir -p /tmp/smoke/sub
           head -c 4096 /dev/zero > /tmp/smoke/alpha.bin
           head -c 2048 /dev/zero > /tmp/smoke/sub/beta.bin
-          sh smoke/smoke-pty.sh /usr/bin/tui_du /tmp/smoke
+          sh smoke/tui-du/packaging/smoke-pty.sh /usr/bin/tui_du /tmp/smoke
 
   install-slackware:
     needs: build-packages
@@ -133,7 +145,7 @@ jobs:
             mkdir -p /tmp/smoke/sub
             head -c 4096 /dev/zero > /tmp/smoke/alpha.bin
             head -c 2048 /dev/zero > /tmp/smoke/sub/beta.bin
-            sh smoke/smoke-pty.sh /usr/bin/tui_du /tmp/smoke
+            sh smoke/tui-du/packaging/smoke-pty.sh /usr/bin/tui_du /tmp/smoke
           else
             echo "SKIP pty smoke: script not present in the base image"
             grep -q 'tui_du' /var/log/packages/tui-du-* || exit 1

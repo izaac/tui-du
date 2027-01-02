@@ -80,13 +80,18 @@ runtime. When the tool file has the AppImage magic (`AI` at offset 8) the script
 native glibc match. Native binaries and stub scripts (no AppImage magic) are called directly with
 `--no-appstream`. `desktop-file-validate` runs when available.
 
-Pinning: `packaging/build-linux-packages.sh` (also used by Packages, Release and APT) pins the
-Ubuntu 20.04 base image digest
+Pinning: the packaging scripts are thin wrappers around the shared implementation in the sibling
+`../tui-support/packaging/` checkout; app-specific names, aliases, docs, desktop/slack text and
+smoke checks live in `packaging/app.conf`. The shared `build-linux-packages.sh` (also used by
+Packages, Release and APT) pins all shared values once in `../tui-support/packaging/pins.sh`,
+including the Ubuntu 20.04 base image digest
 `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` (resolved
-2026-12-31 with `skopeo inspect --override-os linux --override-arch amd64`). The AppImage therefore
-has a glibc 2.31 floor, same as the other Linux packages. `packaging/docker-build-packages.sh`
-downloads Alire 2.0.2 with a verified SHA-256, installs `fpm` 1.18.0 at a pinned version, and
-downloads the tooling into `/tmp/appimage-tools` and verifies sha256 before packaging:
+2026-12-31 with `skopeo inspect --override-os linux --override-arch amd64`), Alire 2.0.2 with its
+SHA-256, and `fpm` 1.18.0, and mounts the sibling `tui` and `tui-support` checkouts at `/work/`. The
+AppImage therefore has a glibc 2.31 floor, same as the other Linux packages. The shared
+`docker-build-packages.sh` (run inside the container by `build-linux-packages.sh` and used by
+Packages, Release and APT) downloads the AppImage tooling into `/tmp/appimage-tools` and verifies
+sha256 before packaging:
 
 - appimagetool:
   `https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage`
@@ -96,8 +101,9 @@ downloads the tooling into `/tmp/appimage-tools` and verifies sha256 before pack
   sha256 `617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46`
 
 Both URLs point at upstream "continuous" assets, so the sha256 check fails loudly if upstream
-rebuilds them; update URL, version note and hash together. The runtime is passed through
-`APPIMAGE_RUNTIME` so the build does not download it again or use a moving runtime.
+rebuilds them; update URL, version note and hash together in `tui-support/packaging/pins.sh`. The
+runtime is passed through `APPIMAGE_RUNTIME` so the build does not download it again or use a moving
+runtime.
 
 FUSE: AppImages normally mount through FUSE. Where FUSE is unavailable (containers, some distros,
 NixOS), run `./tui-du-<version>-x86_64.AppImage --appimage-extract-and-run <path>` or use
@@ -113,25 +119,30 @@ Release assets: `SHA256SUMS` includes `tui-du-*.AppImage`; the release workflow 
 
 ## Tested pipeline pieces
 
-- `packaging/package.sh`: deb, rpm, slackware, tarball, appimage; idempotent (cleans old outputs
-  first); stages the two alias symlinks; AppImage staging adds AppRun, desktop entry and icons.
-- `packaging/smoke-pty.sh`: runs the installed `/usr/bin/tui_du` under `script(1)`, strips ANSI
-  escapes, asserts tree/bar glyphs and the percent column, checks the version line and any
-  `tui-du`/`tdu` aliases next to the binary.
-- `packaging/build-linux-packages.sh` + `packaging/docker-build-packages.sh`: runs the Linux build
-  and packaging in
-  `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` with
-  Alire's GNAT toolchain, fpm and the pinned AppImage toolkit, chowns outputs back to the runner
-  user; used by both the Packages and Release workflows.
+- `packaging/app.conf`: per-app metadata (package and binary names, the `tui-du`/`tdu` aliases,
+  section, summaries, desktop and slackware text, smoke command and checks) consumed by the shared
+  support scripts.
+- `packaging/package.sh`: thin wrapper sourcing `../tui-support/packaging/package.sh`; deb, rpm,
+  slackware, tarball and appimage were verified identical to the previous local copy (idempotent
+  outputs, alias symlinks staged, AppImage staging adds AppRun, desktop entry and icons).
+- `packaging/smoke-pty.sh`: thin wrapper sourcing the shared pty smoke plumbing and app.conf hooks;
+  runs the installed `/usr/bin/tui_du` under `script(1)`, strips ANSI escapes, asserts tree/bar
+  glyphs and the percent column, checks the version line and any `tui-du`/`tdu` aliases next to the
+  binary.
+- `packaging/build-linux-packages.sh` + `packaging/docker-build-packages.sh`: thin wrappers around
+  the shared support scripts that run the Linux build and packaging in the pinned Ubuntu 20.04
+  container with Alire's GNAT toolchain, fpm and the pinned AppImage toolkit, mounting the sibling
+  `tui` and `tui-support` checkouts and chowning outputs back to the runner user; used by both the
+  Packages and Release workflows.
 - `packaging/icons/tui-du.png`: 256x256 PNG used for the AppDir icon, `.DirIcon` and hicolor theme.
 - `.github/workflows/packages.yml`: builds packages, then installs and smoke-checks them in
   `debian:stable`, `ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:current` containers
   (Slackware current's glibc runs the glibc 2.31-built binary; Slackware 15.0 also works) and
   smoke-runs the AppImage in `appimage-smoke` with `--appimage-extract-and-run` (no FUSE).
-- `packaging/apt-repo.sh` + `.github/workflows/apt.yml`: signed static APT repo (dpkg-scanpackages +
-  apt-ftparchive + gpg clearsign), published to gh-pages. Needs repo secret APT_GPG_KEY (armored
-  private key), optional APT_GPG_KEY_ID; enable Pages for gh-pages. The APT workflow is
-  `workflow_dispatch` only, matching tui-ping.
+- `packaging/apt-repo.sh` (thin wrapper around shared support script) + `.github/workflows/apt.yml`:
+  signed static APT repo (dpkg-scanpackages + apt-ftparchive + gpg clearsign), published to
+  gh-pages. Needs repo secret APT_GPG_KEY (armored private key), optional APT_GPG_KEY_ID; enable
+  Pages for gh-pages. The APT workflow is `workflow_dispatch` only, matching tui-ping.
 
 ## APT repo (free via GitHub Pages)
 
