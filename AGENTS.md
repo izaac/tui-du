@@ -27,12 +27,13 @@ before changing how this app uses `Tui.Buffer`, `Tui.Style` or the ANSI backend.
   are the formatting and test-only subsets.
 - Shared tools: `tools/` files, test-only `tests/interactive/src/*` and
   `tests/fuzz/src/fuzz_support.*` are relative symlinks into the sibling `../tui-support` checkout
-  pinned at signed tag `v0.1.2` (`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`), except the
+  pinned at signed tag `v0.1.3` (`f1471131e8109ce74d516ffb589932c2bc0b499e`), except the
   app-specific `compare_dust.py`, `test_compare_dust_properties.py`, `make_visual_fixture.sh` and
   `README.md`. `tests/fuzz/run_fuzz.sh` and `packaging/*.sh` are thin wrappers sourcing shared
   support scripts, with per-app metadata in `packaging/app.conf`; S3a shared files shipped in signed
-  tag `v0.1.1` and S3b shared tools and composite actions shipped in signed tag `v0.1.2`. Local
-  clones need `tui-support` next to `tui-du`.
+  tag `v0.1.1`, S3b shared tools and composite actions shipped in signed tag `v0.1.2`, and S3c
+  shipped in signed tag `v0.1.3` with Nix-pinned C audit tools, hermetic smoke containers and native
+  packaging (no Ruby/fpm). Local clones need `tui-support` next to `tui-du`.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 - Proof: `gnatprove -P prove.gpr --level=2 -j8 --timeout=5` (see .github/workflows/prove.yml).
 - C audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink into `../tui-support` over

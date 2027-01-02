@@ -30,13 +30,13 @@ unproved, 0 justified, no `pragma Assume`.
 ## Build and run
 
 You need Alire with a GNAT Ada 2022 toolchain and sibling checkouts of the `tui` library pinned at
-`../tui` (tag `v0.4.0`) and `tui-support` at signed tag `v0.1.2`
-(`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`) for the symlinked tools and gates:
+`../tui` (tag `v0.4.0`) and `tui-support` at signed tag `v0.1.3`
+(`f1471131e8109ce74d516ffb589932c2bc0b499e`) for the symlinked tools and gates:
 
     git clone https://github.com/izaac/tui-du
     git clone --branch v0.4.0 https://github.com/izaac/tui
     git clone https://github.com/izaac/tui-support
-    git -C tui-support checkout v0.1.2
+    git -C tui-support checkout v0.1.3
     cd tui-du
     alr build
     alr run -- <path>
@@ -133,9 +133,10 @@ method, exact commands, palette table and diff results are in
 Python tooling and the dust comparison harness are checked by `just py-check` (ruff, format, mypy
 strict, bandit and Hypothesis property tests) using pinned nixpkgs tools; shared tools, the
 test-only pty bridge/capture filter, fuzz support and packaging scripts come from the sibling
-`../tui-support` checkout pinned at signed tag `v0.1.2`
-(`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`). S3a shared files shipped in `v0.1.1`; the S3b shared
-tools and composite actions shipped in `v0.1.2`.
+`../tui-support` checkout pinned at signed tag `v0.1.3`
+(`f1471131e8109ce74d516ffb589932c2bc0b499e`). S3a shared files shipped in `v0.1.1`; the S3b shared
+tools and composite actions shipped in `v0.1.2`; S3c shipped in `v0.1.3` with Nix-pinned C audit
+tools and native packaging (no Ruby/fpm).
 
 `alr test` runs `tests/run_all.sh`, which builds the `tests/` crate, runs the headless AUnit suite,
 builds `bin/tui_du` with the validation profile, builds the pty driver in `tests/interactive/` and
@@ -155,11 +156,11 @@ so the linked `tui` library runs with its validation profile and contracts enabl
 - CLI scenarios: `just bbt` builds `bin/tui_du` and runs `bbt docs/cli-tests.md`; install bbt with
   `alr install bbt` and put `~/.alire/bin` on `PATH`, or build it from source.
 - C shim security audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink from
-  `../tui-support` (pinned at signed tag `v0.1.2`, `0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`) over
+  `../tui-support` (pinned at signed tag `v0.1.3`, `f1471131e8109ce74d516ffb589932c2bc0b499e`) over
   `src/du_posix_c.c` and `tests/interactive/src/pty_bridge.c` (strict C11 compile, analyzers,
   ASan/UBSan harnesses, Valgrind on Linux and CBMC); CI runs the standalone
-  `.github/workflows/c-audit.yml` through the shared `c-audit` composite action; apt-installed tool
-  versions are distro-managed (documented as a remaining limit). See
+  `.github/workflows/c-audit.yml` through the shared `c-audit` composite action, which provisions
+  all audit tools from the pinned nixpkgs revision via Nix (no apt packages). See
   [docs/development.md](docs/development.md) for scope and the canonical support audit notes.
 
 ### Fuzzing

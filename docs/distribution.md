@@ -48,8 +48,8 @@ alias symlinks live in `usr/bin` inside the AppDir and are usable after extracti
 | Target            | Tool                     | Notes                                                                                            |
 | ----------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
 | Debian/Ubuntu     | dpkg-deb                 | Package tui-du, Version, Architecture amd64/arm64, Depends libc6. Install smoke in CI.           |
-| RHEL/Fedora/Rocky | fpm -t rpm + rpmbuild    | Same staged tree; Requires glibc; License MIT, Group utils. Install smoke in CI.                 |
-| Slackware         | tar + install/slack-desc | No fpm target; script packs .tgz, installpkg in CI.                                              |
+| RHEL/Fedora/Rocky | rpmbuild (pinned Nix)    | Same staged tree; Requires glibc; License MIT, Group utils. Install smoke in CI.                 |
+| Slackware         | tar + install/slack-desc | Script packs .tgz with tar; installpkg in CI.                                                    |
 | Tarball           | tar.gz                   | usr/ tree only, with aliases preserved as symlinks.                                              |
 | AppImage          | appimagetool             | Linux x86_64 only; AppDir with AppRun, desktop entry and icons. Smoke-run FUSE-free in CI.       |
 | macOS tarball     | tar.gz                   | bin/tui_du plus bin/tui-du and bin/tdu symlinks, README, LICENSE, docs.                          |
@@ -85,16 +85,19 @@ native glibc match. Native binaries and stub scripts (no AppImage magic) are cal
 Pinning: packaging scripts are thin wrappers around the shared implementation in the sibling
 `../tui-support/packaging/` checkout; app-specific names, aliases, docs, desktop/slack text, icons,
 man page and smoke checks stay here (`packaging/app.conf`). Shared packaging pins (Ubuntu 20.04
-digest, Alire 2.0.2 version/SHA-256, fpm 1.18.0, AppImage tool/runtime continuous URLs and SHA-256
-digests) live once in `../tui-support/packaging/pins.sh` and are documented in
-[`tui-support/docs/development.md`](https://github.com/izaac/tui-support/blob/v0.1.2/docs/development.md#packaging-and-distribution-notes).
-The shared `build-linux-packages.sh` (also used by Packages, Release and APT) mounts the sibling
-`tui` and `tui-support` checkouts at `/work/`, giving the AppImage and other Linux packages the
-glibc 2.31 floor from the pinned Ubuntu 20.04 image. The shared `docker-build-packages.sh` downloads
-the AppImage tooling into `/tmp/appimage-tools` and verifies sha256 before packaging. Upstream
-continuous assets fail the sha256 check loudly if rebuilt; update URL, version note and hash
-together in `tui-support/packaging/pins.sh`. The runtime is passed through `APPIMAGE_RUNTIME` so the
-build does not download it again or use a moving runtime.
+digest, Alire 2.0.2 version/SHA-256, AppImage tool/runtime continuous URLs and SHA-256 digests) live
+once in `../tui-support/packaging/pins.sh` and are documented in
+[`tui-support/docs/development.md`](https://github.com/izaac/tui-support/blob/v0.1.3/docs/development.md#packaging-and-distribution-notes).
+Packaging is native with no Ruby/fpm: `dpkg-deb` builds the deb, `rpmbuild` from the pinned nixpkgs
+revision in `../tui-support/tools/pins.sh` builds the rpm, `tar` builds Slackware/tarball, and
+pinned `appimagetool` builds the AppImage. The shared `build-linux-packages.sh` (also used by
+Packages, Release and APT) requires Nix, mounts `/nix/store` read-only with the pinned `RPMBUILD`
+binary, and mounts the sibling `tui` and `tui-support` checkouts at `/work/`, giving the AppImage
+and other Linux packages the glibc 2.31 floor from the pinned Ubuntu 20.04 image. The shared
+`docker-build-packages.sh` downloads the AppImage tooling into `/tmp/appimage-tools` and verifies
+sha256 before packaging. Upstream continuous assets fail the sha256 check loudly if rebuilt; update
+URL, version note and hash together in `tui-support/packaging/pins.sh`. The runtime is passed
+through `APPIMAGE_RUNTIME` so the build does not download it again or use a moving runtime.
 
 FUSE: AppImages normally mount through FUSE. Where FUSE is unavailable (containers, some distros,
 NixOS), run `./tui-du-<version>-x86_64.AppImage --appimage-extract-and-run <path>` or use
@@ -113,24 +116,27 @@ Release assets: `SHA256SUMS` includes `tui-du-*.AppImage`; the release workflow 
 - `packaging/app.conf`: per-app metadata (package and binary names, the `tui-du`/`tdu` aliases,
   section, summaries, desktop and slackware text, smoke command and checks) consumed by the shared
   support scripts.
-- `packaging/package.sh`: thin wrapper sourcing `../tui-support/packaging/package.sh`; deb, rpm,
-  slackware, tarball and appimage were verified identical to the previous local copy (idempotent
-  outputs, alias symlinks staged, AppImage staging adds AppRun, desktop entry and icons).
+- `packaging/package.sh`: thin wrapper sourcing `../tui-support/packaging/package.sh`; native
+  deb/rpm/slackware/tarball/appimage packaging (idempotent outputs, alias symlinks staged, rpm spec
+  metadata and install paths, AppImage staging adds AppRun, desktop entry and icons).
 - `packaging/smoke-pty.sh`: thin wrapper sourcing the shared pty smoke plumbing and app.conf hooks;
   runs the installed `/usr/bin/tui_du` under `script(1)`, strips ANSI escapes, asserts tree/bar
   glyphs and the percent column, checks the version line and any `tui-du`/`tdu` aliases next to the
   binary.
 - `packaging/build-linux-packages.sh` + `packaging/docker-build-packages.sh`: thin wrappers around
-  the shared support scripts that run the Linux build and packaging in the pinned Ubuntu 20.04
-  container with Alire's GNAT toolchain, fpm and the pinned AppImage toolkit, mounting the sibling
-  `tui` and `tui-support` checkouts and chowning outputs back to the runner user; used by both the
-  Packages and Release workflows.
+  the shared support scripts that run the Linux build and native packaging in the pinned Ubuntu
+  20.04 container with Alire's GNAT toolchain, pinned nixpkgs `rpmbuild` mounted from `/nix/store`
+  and the pinned AppImage toolkit; no Ruby/fpm or distro rpm package, mounting the sibling `tui` and
+  `tui-support` checkouts and chowning outputs back to the runner user; used by Packages, Release
+  and APT.
 - `packaging/icons/tui-du.png`: 256x256 PNG used for the AppDir icon, `.DirIcon` and hicolor theme.
 - `.github/workflows/packages.yml`: builds packages, then installs and smoke-checks them in
   `debian:stable`, `ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:current` containers pinned
   by OCI index digest in the workflow matrix / container images (resolved 2027-01-01) (Slackware
-  current's glibc runs the glibc 2.31-built binary; Slackware 15.0 also works) and smoke-runs the
-  AppImage in `appimage-smoke` with `--appimage-extract-and-run` (no FUSE).
+  current's glibc runs the glibc 2.31-built binary; Slackware 15.0 also works). Smoke jobs install
+  only the built package (`dpkg -i`, `rpm -i` or `installpkg`) with no apt/dnf package installs, run
+  pty smoke unconditionally in the pinned images, and smoke-run the AppImage in `appimage-smoke`
+  with `--appimage-extract-and-run` (no FUSE).
 - `packaging/apt-repo.sh` (thin wrapper around shared support script) + `.github/workflows/apt.yml`:
   signed static APT repo (dpkg-scanpackages + apt-ftparchive + gpg clearsign), published to
   gh-pages. Needs repo secret APT_GPG_KEY (armored private key), optional APT_GPG_KEY_ID; enable
@@ -155,9 +161,10 @@ The package installs `tui_du`, `tui-du` and `tdu`. Cloudsmith free tier is a zer
 ## Nix
 
 tui-du has `flake.nix` (`packages.default` + dev shell) pinned to `github:izaac/tui/v0.4.0`
-(non-flake input). The package installs `$out/bin/tui_du`, symlinks `$out/bin/tui-du` and
-`$out/bin/tdu`, `$out/share/doc/tui-du/README.md`, `LICENSE-MIT` and `$out/share/man/man1/tui-du.1`.
-Later submit to nixpkgs once stable.
+(non-flake input). Its `flake.lock` pins nixpkgs to `cdaea047fcab9e534ffff5011e32872ec500665d`,
+unified with `tui-ping`, `tui-top` and the support `tools/pins.sh` revision. The package installs
+`$out/bin/tui_du`, symlinks `$out/bin/tui-du` and `$out/bin/tdu`, `$out/share/doc/tui-du/README.md`,
+`LICENSE-MIT` and `$out/share/man/man1/tui-du.1`. Later submit to nixpkgs once stable.
 
 ## Release flow
 
@@ -170,6 +177,8 @@ Later submit to nixpkgs once stable.
 
 - Packages contain only the binary, symlinks, docs, and license; no build artifacts.
 - Publish checksums with every asset. Do not run untrusted PR artifacts.
+- Dependabot (`github-actions`, weekly grouped) and `dependency-review.yml` run without secrets;
+  Dependency Graph and Dependabot security updates are enabled on all five suite repositories.
 - Version comes from one source: alire.toml; workflows and packaging scripts read it, tests and the
   pty driver read the generated crate config. README, man page and parity docs are updated on
   release.
