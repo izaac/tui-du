@@ -3,6 +3,13 @@
    the Ada importing side free of struct stat layout differences between
    macOS and Linux. */
 
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700 /* NOLINT(bugprone-reserved-identifier, cert-dcl37-c, cert-dcl51-cpp) */
+#endif
+
+#include "du_posix_c.h"
+
+#include <stddef.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -15,15 +22,24 @@ enum {
    DU_KIND_OTHER = 4
 };
 
+/*@ requires \valid(kind) && \valid(size) && \valid(blocks);
+    requires path == \null || \valid_read(path);
+    assigns *kind, *size, *blocks;
+    ensures \result == 0 || \result == -1;
+    ensures \result == -1 ==> *kind == 0 && *size == 0 && *blocks == 0;
+    ensures path == \null ==> \result == -1;
+*/
 int tui_du_lstat(const char *path,
                  int *kind,
                  long long *size,
                  long long *blocks) {
    struct stat st;
+   if (kind == NULL || size == NULL || blocks == NULL)
+      return -1;
    *kind = DU_KIND_MISSING;
    *size = 0;
    *blocks = 0;
-   if (path == 0)
+   if (path == NULL)
       return -1;
    if (lstat(path, &st) != 0)
       return -1;

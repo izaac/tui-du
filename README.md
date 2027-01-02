@@ -144,6 +144,12 @@ so the linked `tui` library runs with its validation profile and contracts enabl
   deterministically.
 - CLI scenarios: `just bbt` builds `bin/tui_du` and runs `bbt docs/cli-tests.md`; install bbt with
   `alr install bbt` and put `~/.alire/bin` on `PATH`, or build it from source.
+- C shim security audit: `just c-audit` runs the per-repo vendored `tools/c_audit.sh` copy (same
+  content as `../tui/tools/c_audit.sh`; keep in sync) over `src/du_posix_c.c` and
+  `tests/interactive/src/pty_bridge.c` (strict C11 compile, analyzers, ASan/UBSan harnesses,
+  Valgrind on Linux and CBMC); CI runs the standalone `.github/workflows/c-audit.yml` with
+  SHA-pinned checkout and apt-installed tools (not hermetic/pinned; future hygiene stage). See
+  [docs/development.md](docs/development.md) for scope, tool versions, findings and limitations.
 
 ### Fuzzing
 

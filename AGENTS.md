@@ -23,6 +23,10 @@ before changing how this app uses `Tui.Buffer`, `Tui.Style` or the ANSI backend.
   failures).
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 - Proof: `gnatprove -P prove.gpr --level=2` (see .github/workflows/prove.yml).
+- C audit: `just c-audit` runs the per-repo vendored `tools/c_audit.sh` copy (same content as
+  `../tui/tools/c_audit.sh`; keep in sync) over `src/du_posix_c.c` and
+  `tests/interactive/src/pty_bridge.c`; CI runs the standalone `.github/workflows/c-audit.yml`. See
+  `docs/development.md`.
 
 ## Style
 
