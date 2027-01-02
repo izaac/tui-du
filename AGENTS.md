@@ -30,7 +30,7 @@ before changing how this app uses `Tui.Buffer`, `Tui.Style` or the ANSI backend.
   app-specific `compare_dust.py`, `test_compare_dust_properties.py`, `make_visual_fixture.sh` and
   `README.md`. Local clones need `tui-support` next to `tui-du`.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
-- Proof: `gnatprove -P prove.gpr --level=2` (see .github/workflows/prove.yml).
+- Proof: `gnatprove -P prove.gpr --level=2 -j8 --timeout=5` (see .github/workflows/prove.yml).
 - C audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink into `../tui-support` over
   `src/du_posix_c.c` and `tests/interactive/src/pty_bridge.c`; CI runs the standalone
   `.github/workflows/c-audit.yml` with a pinned `tui-support` checkout. See `docs/development.md`.

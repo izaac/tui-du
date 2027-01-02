@@ -3,6 +3,7 @@ with Ada.Strings.Unbounded;
 with AUnit.Assertions;
 with Du_CLI;
 with Du_Calc;
+with Tui_Du_Config;
 
 package body Test_Cli is
 
@@ -18,6 +19,11 @@ package body Test_Cli is
    begin
       return Ada.Strings.Fixed.Index (Haystack, Needle) > 0;
    end Contains;
+
+   function Same (A, B : String) return Boolean is
+   begin
+      return A = B;
+   end Same;
 
    procedure Bad (R : Parse_Result; Label : String) is
    begin
@@ -406,8 +412,9 @@ package body Test_Cli is
       pragma Unreferenced (T);
       Help : constant String := Help_Text;
    begin
-      Assert (Version = "0.1.3", "version matches alire.toml");
-      Assert (Version_Text = "tui-du 0.1.3", "version banner");
+      Assert (Same (Version, Tui_Du_Config.Crate_Version),
+              "version matches alire.toml");
+      Assert (Same (Version_Text, "tui-du " & Version), "version banner");
       Assert (Contains (Help, "Usage: tui-du [OPTIONS] [PATH]..."),
               "usage line");
       Assert (Contains (Help, "-h, --help"), "help flag");

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Smoke-run an installed tui_du in a pty and assert it renders the fixture
-# basename, a solid bar glyph and a tree corner glyph, then exits 0. For CI
-# containers. Usage: packaging/smoke-pty.sh [/usr/bin/tui_du] [path]
+# basename, a solid bar glyph and a tree corner glyph, then quits (output
+# assertions only). For CI containers. Usage: packaging/smoke-pty.sh
+# [/usr/bin/tui_du] [path]
 set -eu
 
 BIN=${1:-/usr/bin/tui_du}
@@ -26,13 +27,19 @@ LC_ALL=C grep -aq "$(printf '\342\226\210')" "$STRIP" || fail "no solid bar glyp
 LC_ALL=C grep -aq "$(printf '\342\224')" "$STRIP" || fail "no tree connector glyph"
 grep -aq '100%' "$STRIP" || fail "total row percentage not rendered"
 grep -aq '%' "$STRIP" || fail "no percent column"
-# The aliases must resolve to the same version string.
-"$BIN" --version | grep -q '^tui-du 0\.1\.3$' || fail "version line mismatch"
+# The fixture path is rendered by basename.
+base=$(basename "$TARGET")
+grep -aqF "$base" "$STRIP" || fail "fixture basename not rendered"
+# Version is not hardcoded: check the format and that every alias prints the
+# exact same line as the canonical binary.
+version=$("$BIN" --version) || fail "version command failed"
+printf '%s\n' "$version" | grep -Eq '^tui-du [0-9]+\.[0-9]+\.[0-9]+$' \
+   || fail "version line mismatch"
 for alias in tui-du tdu; do
    candidate=$(dirname "$BIN")/$alias
    if [ -e "$candidate" ]; then
-      "$candidate" --version | grep -q '^tui-du 0\.1\.3$' \
-         || fail "alias $alias version line mismatch"
+      alias_version=$("$candidate" --version) || fail "alias $alias version failed"
+      [ "$alias_version" = "$version" ] || fail "alias $alias version line mismatch"
    fi
 done
 

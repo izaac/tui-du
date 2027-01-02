@@ -6,6 +6,7 @@ with Ada.Text_IO;
 with Capture_Filter;
 with GNAT.Expect;
 with GNAT.OS_Lib;
+with Tui_Du_Config;
 
 procedure Pty_Driver is
 
@@ -374,7 +375,8 @@ begin
       end;
       Cln := To_Unbounded_String (Strip_ANSI (To_String (Raw)));
       Report (St = 0, "--version exits 0");
-      Report (Trim_Text (To_String (Cln)) = "tui-du 0.1.3",
+      Report (Trim_Text (To_String (Cln))
+                = "tui-du " & Tui_Du_Config.Crate_Version,
               "--version prints exact line");
 
       --  7. --help contains Usage: and exits 0.

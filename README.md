@@ -182,9 +182,9 @@ workflow runs the script with `--dumb` on `ubuntu-latest` with Nix `gnat`, `gprb
 
 `Du_Calc` holds all size, percent, bar, format and layout arithmetic with `SPARK_Mode On` and
 Pre/Post contracts. `prove.gpr` is the standalone proof project for that unit; the Prove CI workflow
-runs `gnatprove -P prove.gpr --level=2` with GNAT 15 and z3/cvc5, writes the summary to the job
-summary and uploads `prove.log`. Run it locally with the same Nix shell command shown in the
-workflow.
+runs `gnatprove -P prove.gpr --level=2 -j8 --timeout=5` with GNAT 15 and z3/cvc5, writes the summary
+to the job summary and uploads `prove.log`. Run it locally with the same Nix shell command shown in
+the workflow.
 
 ## Install
 

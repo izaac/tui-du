@@ -13,9 +13,13 @@ apt-get install -y --no-install-recommends \
 
 # alr 2.1.1 needs GLIBC_2.34 and cannot run on Ubuntu 20.04; 2.0.2 needs
 # only GLIBC_2.28.
+ALR_VERSION=2.0.2
+ALR_SHA256=579de127341a1a684e07410b8b7a15ea7c2b39c47fd1a21179202203afe4be23
 curl -fsSL \
-   https://github.com/alire-project/alire/releases/download/v2.0.2/alr-2.0.2-bin-x86_64-linux.zip \
+   "https://github.com/alire-project/alire/releases/download/v${ALR_VERSION}/alr-${ALR_VERSION}-bin-x86_64-linux.zip" \
    -o /tmp/alr.zip
+printf '%s  %s\n' "$ALR_SHA256" /tmp/alr.zip > /tmp/alr.zip.sha256
+sha256sum -c /tmp/alr.zip.sha256
 unzip -q /tmp/alr.zip -d /tmp/alr-dist
 install -m 755 /tmp/alr-dist/bin/alr /usr/local/bin/alr
 alr -n toolchain --select gnat_native gprbuild
@@ -46,7 +50,7 @@ chmod +x /tmp/appimage-tools/appimagetool-x86_64.AppImage
 export APPIMAGETOOL=/tmp/appimage-tools/appimagetool-x86_64.AppImage
 export APPIMAGE_RUNTIME=/tmp/appimage-tools/runtime-x86_64
 
-gem install fpm --no-document
+gem install fpm -v 1.18.0 --no-document
 chmod +x packaging/package.sh
 version=$(sed -n 's/^version = "\([0-9.]*\).*"/\1/p' alire.toml)
 for fmt in deb rpm slackware tarball appimage; do

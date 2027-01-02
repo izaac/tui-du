@@ -48,7 +48,7 @@ clean:
 
 # Prove the Du_Calc SPARK core (x86_64-linux / plex; CI runs it).
 prove:
-    nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2
+    nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2 -j8 --timeout=5
 
 # Build the Nix flake package (tui_du plus tui-du and tdu aliases).
 nix-build:

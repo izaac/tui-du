@@ -22,9 +22,10 @@ Every package, tarball, AppImage and installer ships the canonical binary `/usr/
 - `tdu` -> `tui_du` (short alias)
 
 Nothing is installed as `du` or `dust`; those names are never shadowed. The smoke script checks the
-canonical binary and verifies each alias that exists prints the same `tui-du 0.1.3` version line. In
-the AppImage the desktop entry launches `tui-du`; the alias symlinks live in `usr/bin` inside the
-AppDir and are usable after extraction with `--appimage-extract`.
+canonical binary and verifies each alias that exists prints the same `tui-du <version>` line
+(version format checked, not hardcoded). In the AppImage the desktop entry launches `tui-du`; the
+alias symlinks live in `usr/bin` inside the AppDir and are usable after extraction with
+`--appimage-extract`.
 
 ## Build once, package many
 
@@ -79,10 +80,12 @@ runtime. When the tool file has the AppImage magic (`AI` at offset 8) the script
 native glibc match. Native binaries and stub scripts (no AppImage magic) are called directly with
 `--no-appstream`. `desktop-file-validate` runs when available.
 
-Pinning: `packaging/build-linux-packages.sh` pins the Ubuntu 20.04 base image digest
+Pinning: `packaging/build-linux-packages.sh` (also used by Packages, Release and APT) pins the
+Ubuntu 20.04 base image digest
 `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` (resolved
 2026-12-31 with `skopeo inspect --override-os linux --override-arch amd64`). The AppImage therefore
 has a glibc 2.31 floor, same as the other Linux packages. `packaging/docker-build-packages.sh`
+downloads Alire 2.0.2 with a verified SHA-256, installs `fpm` 1.18.0 at a pinned version, and
 downloads the tooling into `/tmp/appimage-tools` and verifies sha256 before packaging:
 
 - appimagetool:
@@ -164,4 +167,6 @@ Later submit to nixpkgs once stable.
 
 - Packages contain only the binary, symlinks, docs, and license; no build artifacts.
 - Publish checksums with every asset. Do not run untrusted PR artifacts.
-- Version comes from one source: alire.toml; workflows read it.
+- Version comes from one source: alire.toml; workflows and packaging scripts read it, tests and the
+  pty driver read the generated crate config. README, man page and parity docs are updated on
+  release.

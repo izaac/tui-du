@@ -101,3 +101,41 @@ the standard library.
   the ANSI screen parser.
 - Bytecode is disabled for tests (`PYTHONDONTWRITEBYTECODE=1` and `sys.dont_write_bytecode`);
   `__pycache__/` and `*.pyc` are ignored in every repository.
+
+## Supply chain and workflow hardening
+
+- Actions: every `uses:` entry is pinned to a full commit SHA with a trailing `# vX` tag comment.
+  Current pins are checkout v5.1.0, setup-alire v6, nix-installer-action v23, upload-artifact v7,
+  download-artifact v8, action-gh-release v3, configure-pages v5.0.0, upload-pages-artifact v3.0.1,
+  deploy-pages v4.0.5 and dependency-review v5.0.1 (where used). `.github/dependabot.yml` opens
+  weekly `github-actions` update PRs; review the new SHA and tag comment before merging. No mutable
+  branch or floating major refs are allowed. No repository has a Dockerfile or compose file, so
+  Dependabot covers `github-actions` only; container image digests are refreshed manually.
+- Permissions: top-level `permissions: contents: read` on every workflow. Write scopes exist only at
+  job level where required: `apt.yml` (workflow_dispatch only) has job-level `contents: write` to
+  push gh-pages and `release.yml` (tag pushes only) has job-level `contents: write` for asset
+  uploads. The APT GPG secrets are referenced only in the dispatch-only job; no workflow that runs
+  on `pull_request` references secrets.
+- Checkouts: every `actions/checkout` sets `persist-credentials: false`. No workflow pushes with
+  persisted checkout credentials; the APT job builds its push URL from an explicit `github.token` in
+  the job environment.
+- Dependency review: `.github/workflows/dependency-review.yml` runs
+  `actions/dependency-review-action` v5.0.1 on pull requests with `contents: read` and no secrets.
+  It covers supported lockfile ecosystems only, so Alire and Nix flake inputs are reviewed through
+  manual bumps; Python tooling is standard-library only, so `pip-audit` and dependency review have
+  no Python packages to scan.
+- Downloads and tools: Linux packages build in the pinned Ubuntu 20.04 container digest
+  `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` through
+  `packaging/build-linux-packages.sh` and `packaging/docker-build-packages.sh` (glibc 2.31 floor),
+  so Packages, Release and APT all share one build path. The container downloads Alire 2.0.2 with
+  its SHA-256 verified before unzipping, installs `fpm` 1.18.0 at a pinned version, and verifies
+  both AppImage tooling SHA-256 digests in one place (the "continuous" AppImage assets are pinned by
+  those hashes). CI downloads `rumdl` 0.4.4 with a per-platform SHA-256 pinned in `ci.yml` and runs
+  `prettier` 3.9.10 via `npx` at a pinned version. The smoke containers use unpinned base tags by
+  design and run no build code; the `bbt` and `sysinfo` sources are fetched at pinned commit SHAs.
+- Version single source: `alire.toml` is the release version and the `tui` dependency is `~0.4.0`.
+  The flake and generated `Tui_Config` use `0.4.0`, tests and the pty driver read
+  `Tui_Du_Config.Crate_Version`, the packaging smoke script checks the version line format and alias
+  equality instead of a literal, and packaging scripts read the version from `alire.toml`. Workflows
+  pin `izaac/tui` at `v0.4.0` (`188e0e530abbb994773a363a1dd863d79b9ebebf`). README, man page and
+  parity docs carry the current release version and are updated on release.
