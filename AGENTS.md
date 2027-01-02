@@ -22,15 +22,18 @@ before changing how this app uses `Tui.Buffer`, `Tui.Style` or the ANSI backend.
   comparison with `python3 tools/compare_dust.py --tui-du bin/tui_du` (47 comparison cases, 0
   failures).
 - Python audit: `just py-check` runs ruff check, ruff format --check, mypy strict, bandit, unit
-  checks and Hypothesis property tests through `tools/py_check.sh` with pinned nixpkgs tools; see
-  docs/development.md "Python security audit". `just py-fmt` and `just py-test` are the formatting
-  and test-only subsets.
+  checks and Hypothesis property tests through the shared `tools/py_check.sh` symlink with pinned
+  nixpkgs tools; see docs/development.md "Python security audit". `just py-fmt` and `just py-test`
+  are the formatting and test-only subsets.
+- Shared tools: `tools/` files are relative symlinks into the sibling `../tui-support` checkout
+  pinned at signed tag `v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`), except the
+  app-specific `compare_dust.py`, `test_compare_dust_properties.py`, `make_visual_fixture.sh` and
+  `README.md`. Local clones need `tui-support` next to `tui-du`.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 - Proof: `gnatprove -P prove.gpr --level=2` (see .github/workflows/prove.yml).
-- C audit: `just c-audit` runs the per-repo vendored `tools/c_audit.sh` copy (same content as
-  `../tui/tools/c_audit.sh`; keep in sync) over `src/du_posix_c.c` and
-  `tests/interactive/src/pty_bridge.c`; CI runs the standalone `.github/workflows/c-audit.yml`. See
-  `docs/development.md`.
+- C audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink into `../tui-support` over
+  `src/du_posix_c.c` and `tests/interactive/src/pty_bridge.c`; CI runs the standalone
+  `.github/workflows/c-audit.yml` with a pinned `tui-support` checkout. See `docs/development.md`.
 
 ## Style
 
@@ -49,7 +52,9 @@ for intent only.
 - tests/: nested Alire crate with AUnit tests, snapshots in tests/snapshots/tui-du/, and the pty
   driver in tests/interactive/.
 - docs/: parity tracker, visual parity notes and captures, man page, distribution notes.
-- tools/: dependency-free Python capture and ANSI screen tools plus the visual fixture script.
+- tools/: relative symlinks into `../tui-support/tools/` for shared capture, ANSI screen, GNATdoc
+  and gate scripts, plus app-specific `compare_dust.py`, its property test and visual fixture
+  script.
 - packaging/: package staging, pty smoke and APT repo scripts.
 
 ## Commits (house style, same as tui)

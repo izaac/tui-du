@@ -3,10 +3,13 @@
 Small dependency-free Python tools used to compare terminal output visually (dust vs tui-du, layout
 regressions, color and text evidence).
 
-`ansi_screen.py`, `pty_capture.py` and `test_ansi_screen.py` are shared symlinks into
-`../../tui/tools/` (canonical in the `tui` repo, see `../tui/tools/README.md`). Running them from
-this repository requires the sibling `tui` checkout at `../tui`. `tools/README.md` is specific to
-tui-du.
+Shared tooling lives in the sibling `tui-support` repository pinned at signed tag `v0.1.0`
+(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`). `ansi_screen.py`, `pty_capture.py`,
+`apply_gnatdoc_theme.py`, `fix_gnatdoc_links.py`, `gen_docs.sh`, `py_check.sh`, `c_audit.sh` and the
+shared tests are relative symlinks into `../../tui-support/tools/` (see
+`../tui-support/tools/README.md`). Running them from this repository requires the sibling
+`tui-support` checkout at `../tui-support`; CI checks out the pinned commit SHA as a sibling
+directory. `tools/README.md` is specific to tui-du.
 
 - `pty_capture.py`: runs a command on a fresh pty with a fixed window size and records the raw ANSI
   stream. Interactive commands are stopped after `--seconds` with `q` and Ctrl-C; one-shot commands

@@ -29,11 +29,14 @@ unproved, 0 justified, no `pragma Assume`.
 
 ## Build and run
 
-You need Alire with a GNAT Ada 2022 toolchain and a sibling checkout of the `tui` library pinned at
-`../tui` (tag `v0.4.0`):
+You need Alire with a GNAT Ada 2022 toolchain and sibling checkouts of the `tui` library pinned at
+`../tui` (tag `v0.4.0`) and `tui-support` at signed tag `v0.1.0`
+(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) for the symlinked tools and gates:
 
     git clone https://github.com/izaac/tui-du
     git clone --branch v0.4.0 https://github.com/izaac/tui
+    git clone https://github.com/izaac/tui-support
+    git -C tui-support checkout v0.1.0
     cd tui-du
     alr build
     alr run -- <path>
@@ -128,7 +131,8 @@ method, exact commands, palette table and diff results are in
 ## Tests
 
 Python tooling and the dust comparison harness are checked by `just py-check` (ruff, format, mypy
-strict, bandit and Hypothesis property tests) using pinned nixpkgs tools.
+strict, bandit and Hypothesis property tests) using pinned nixpkgs tools; shared tools are symlinks
+into the sibling `../tui-support` checkout pinned at signed tag `v0.1.0`.
 
 `alr test` runs `tests/run_all.sh`, which builds the `tests/` crate, runs the headless AUnit suite,
 builds `bin/tui_du` with the validation profile, builds the pty driver in `tests/interactive/` and
@@ -147,11 +151,12 @@ so the linked `tui` library runs with its validation profile and contracts enabl
   deterministically.
 - CLI scenarios: `just bbt` builds `bin/tui_du` and runs `bbt docs/cli-tests.md`; install bbt with
   `alr install bbt` and put `~/.alire/bin` on `PATH`, or build it from source.
-- C shim security audit: `just c-audit` runs the per-repo vendored `tools/c_audit.sh` copy (same
-  content as `../tui/tools/c_audit.sh`; keep in sync) over `src/du_posix_c.c` and
-  `tests/interactive/src/pty_bridge.c` (strict C11 compile, analyzers, ASan/UBSan harnesses,
-  Valgrind on Linux and CBMC); CI runs the standalone `.github/workflows/c-audit.yml` with
-  SHA-pinned checkout and apt-installed tools (not hermetic/pinned; future hygiene stage). See
+- C shim security audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink from
+  `../tui-support` (pinned at signed tag `v0.1.0`, `9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) over
+  `src/du_posix_c.c` and `tests/interactive/src/pty_bridge.c` (strict C11 compile, analyzers,
+  ASan/UBSan harnesses, Valgrind on Linux and CBMC); CI runs the standalone
+  `.github/workflows/c-audit.yml` with SHA-pinned checkouts of `tui-support` and `tui-du` and
+  apt-installed tools (not hermetic/pinned; future hygiene stage). See
   [docs/development.md](docs/development.md) for scope, tool versions, findings and limitations.
 
 ### Fuzzing
