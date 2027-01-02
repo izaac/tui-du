@@ -1,13 +1,15 @@
 --  Du_CLI: pure command-line parser and help/version text for tui-du.
---  No IO, no dependencies beyond the standard library, so it can be tested
---  headless. Arguments are processed strictly left to right: the first
---  -h/--help or -V/--version wins over later arguments, and the first bad
---  argument stops the scan with Bad_Args. Positional paths collect in order
---  into Paths; an empty vector means the caller uses ".".
+--  No IO; it depends only on the standard library, Du_Calc and the generated
+--  configuration package, so it can be tested headless. Arguments are
+--  processed strictly left to right: the first -h/--help or -V/--version wins
+--  over later arguments, and the first bad argument stops the scan with
+--  Bad_Args. Positional paths collect in order into Paths; an empty vector
+--  means the caller uses ".".
 
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 with Du_Calc;
+with Tui_Du_Config;
 
 package Du_CLI is
 
@@ -58,7 +60,8 @@ package Du_CLI is
    type String_List is
      array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
-   Version : constant String := "0.1.3";
+   --  Release version comes from the generated Alire config package.
+   Version : constant String := Tui_Du_Config.Crate_Version;
 
    function Parse (Args : String_List) return Parse_Result with
      Post =>

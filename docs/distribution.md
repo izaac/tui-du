@@ -1,14 +1,16 @@
 # Distribution pipeline for tui-du
 
-Status (2026-12-31): the packaging script, pty smoke, package-install CI, APT repo script, Nix
-flake, AppImage packaging and release/apt workflows are in place. The Nix flake builds on macOS with
-gnat + gprbuild and installs `tui_du` plus the `tui-du` and `tdu` symlinks. The tarball and
-Slackware staging path is checked locally on macOS (`tar tzf` shows `usr/bin/tui_du` and both
-symlinks). Linux packages, including the x86_64 AppImage, are built in an Ubuntu 20.04 container
-(glibc 2.31 floor) and smoke-installed in `debian:stable`, `ubuntu:24.04`, `rockylinux:9` and
-`aclemons/slackware:current`; the AppImage is smoke-run on `ubuntu-latest`. v0.1.0 is the first
-published release. The first gh-pages deploy (needs the APT_GPG_KEY secret) and arm64 builds are
-still to do.
+Status (2026-12-31, current release 0.1.3): the packaging script, pty smoke, package-install CI, APT
+repo script, Nix flake, AppImage packaging, and release/APT workflows are in place. The Nix flake
+builds on macOS with gnat + gprbuild and installs `tui_du` plus the `tui-du` and `tdu` symlinks. The
+tarball and Slackware staging path is checked locally on macOS (`tar tzf` shows `usr/bin/tui_du` and
+both symlinks). Linux packages, including the x86_64 AppImage, are built in an Ubuntu 20.04
+container (glibc 2.31 floor) and smoke-installed in `debian:stable`, `ubuntu:24.04`, `rockylinux:9`
+and `aclemons/slackware:current` containers pinned by OCI index digest (resolved 2027-01-01); the
+AppImage is smoke-run on `ubuntu-latest`. Releases publish deb, rpm, Slackware tgz, tarball,
+AppImage and macOS assets with `SHA256SUMS`; v0.1.0 was the first published release. The APT
+workflow is `workflow_dispatch` only; still to do are the first gh-pages deploy (needs the
+`APT_GPG_KEY` secret and Pages enabled) and arm64 builds.
 
 Decisions: static libgnat on Linux is the default (ldd shows only glibc); Flatpak is a non-goal (a
 TUI in its sandbox has no controlling tty).
@@ -80,30 +82,19 @@ runtime. When the tool file has the AppImage magic (`AI` at offset 8) the script
 native glibc match. Native binaries and stub scripts (no AppImage magic) are called directly with
 `--no-appstream`. `desktop-file-validate` runs when available.
 
-Pinning: the packaging scripts are thin wrappers around the shared implementation in the sibling
-`../tui-support/packaging/` checkout; app-specific names, aliases, docs, desktop/slack text and
-smoke checks live in `packaging/app.conf`. The shared `build-linux-packages.sh` (also used by
-Packages, Release and APT) pins all shared values once in `../tui-support/packaging/pins.sh`,
-including the Ubuntu 20.04 base image digest
-`ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` (resolved
-2026-12-31 with `skopeo inspect --override-os linux --override-arch amd64`), Alire 2.0.2 with its
-SHA-256, and `fpm` 1.18.0, and mounts the sibling `tui` and `tui-support` checkouts at `/work/`. The
-AppImage therefore has a glibc 2.31 floor, same as the other Linux packages. The shared
-`docker-build-packages.sh` (run inside the container by `build-linux-packages.sh` and used by
-Packages, Release and APT) downloads the AppImage tooling into `/tmp/appimage-tools` and verifies
-sha256 before packaging:
-
-- appimagetool:
-  `https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage`
-  (continuous build 370, git 11d54c9), sha256
-  `e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03`
-- runtime: `https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64`,
-  sha256 `617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46`
-
-Both URLs point at upstream "continuous" assets, so the sha256 check fails loudly if upstream
-rebuilds them; update URL, version note and hash together in `tui-support/packaging/pins.sh`. The
-runtime is passed through `APPIMAGE_RUNTIME` so the build does not download it again or use a moving
-runtime.
+Pinning: packaging scripts are thin wrappers around the shared implementation in the sibling
+`../tui-support/packaging/` checkout; app-specific names, aliases, docs, desktop/slack text, icons,
+man page and smoke checks stay here (`packaging/app.conf`). Shared packaging pins (Ubuntu 20.04
+digest, Alire 2.0.2 version/SHA-256, fpm 1.18.0, AppImage tool/runtime continuous URLs and SHA-256
+digests) live once in `../tui-support/packaging/pins.sh` and are documented in
+[`tui-support/docs/development.md`](https://github.com/izaac/tui-support/blob/v0.1.2/docs/development.md#packaging-and-distribution-notes).
+The shared `build-linux-packages.sh` (also used by Packages, Release and APT) mounts the sibling
+`tui` and `tui-support` checkouts at `/work/`, giving the AppImage and other Linux packages the
+glibc 2.31 floor from the pinned Ubuntu 20.04 image. The shared `docker-build-packages.sh` downloads
+the AppImage tooling into `/tmp/appimage-tools` and verifies sha256 before packaging. Upstream
+continuous assets fail the sha256 check loudly if rebuilt; update URL, version note and hash
+together in `tui-support/packaging/pins.sh`. The runtime is passed through `APPIMAGE_RUNTIME` so the
+build does not download it again or use a moving runtime.
 
 FUSE: AppImages normally mount through FUSE. Where FUSE is unavailable (containers, some distros,
 NixOS), run `./tui-du-<version>-x86_64.AppImage --appimage-extract-and-run <path>` or use
@@ -136,9 +127,10 @@ Release assets: `SHA256SUMS` includes `tui-du-*.AppImage`; the release workflow 
   Packages and Release workflows.
 - `packaging/icons/tui-du.png`: 256x256 PNG used for the AppDir icon, `.DirIcon` and hicolor theme.
 - `.github/workflows/packages.yml`: builds packages, then installs and smoke-checks them in
-  `debian:stable`, `ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:current` containers
-  (Slackware current's glibc runs the glibc 2.31-built binary; Slackware 15.0 also works) and
-  smoke-runs the AppImage in `appimage-smoke` with `--appimage-extract-and-run` (no FUSE).
+  `debian:stable`, `ubuntu:24.04`, `rockylinux:9` and `aclemons/slackware:current` containers pinned
+  by OCI index digest in the workflow matrix / container images (resolved 2027-01-01) (Slackware
+  current's glibc runs the glibc 2.31-built binary; Slackware 15.0 also works) and smoke-runs the
+  AppImage in `appimage-smoke` with `--appimage-extract-and-run` (no FUSE).
 - `packaging/apt-repo.sh` (thin wrapper around shared support script) + `.github/workflows/apt.yml`:
   signed static APT repo (dpkg-scanpackages + apt-ftparchive + gpg clearsign), published to
   gh-pages. Needs repo secret APT_GPG_KEY (armored private key), optional APT_GPG_KEY_ID; enable
