@@ -19,46 +19,60 @@ top-level symlink arguments, strict parser errors, -w 10, color palette and
 --dim SGR) are listed by the harness and are not compared.
 """
 
+from __future__ import annotations
+
 import argparse
 import difflib
 import os
 import shutil
-import subprocess
-import sys
+import subprocess  # nosec B404
 import tempfile
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, NoReturn
 
-DUST_VERSION = "Dust 1.2.7"
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
-# Known deterministic deviations that are intentionally not compared.
-KNOWN_DEVIATIONS = [
+DUST_VERSION: Final = "Dust 1.2.7"
+DEFAULT_WIDTH: Final = 80
+RUN_TIMEOUT_SECONDS: Final = 60
+VERSION_TIMEOUT_SECONDS: Final = 10
+EXPECTED_CASES: Final = 47
+KNOWN_DEVIATIONS: Final = (
     "default row limit without -n (tui-du uses terminal height, dust uses max(20, height - 10))",
     "explicit -n 0 (tui-du shows no non-root rows, dust warns and still accepts it)",
     "top-level symlink argument not followed (tui-du does not follow it, dust does)",
     "strict parser errors vs dust warnings or panics (for example -z bad, -T 0, -w 0)",
     "-w 10 narrow clip vs dust panic",
-    "color palette and --dim SGR differences (dust pseudo-random red size cells and SGR 90 bars, tui-du fixed palette and SGR 2)",
-]
+    (
+        "color palette and --dim SGR differences (dust pseudo-random red size cells "
+        "and SGR 90 bars, tui-du fixed palette and SGR 2)"
+    ),
+)
 
 
-def write_file(root, rel, size, byte):
-    path = os.path.join(root, rel)
-    parent = os.path.dirname(path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    data = byte * size
-    with open(path, "wb") as handle:
-        handle.write(data)
+def fatal(message: str) -> NoReturn:
+    """Exit nonzero with a deterministic error message."""
+    text = f"error: {message}"
+    raise SystemExit(text)
 
 
-def build_fixture(base):
+def write_file(root: Path, rel: str, size: int, byte: bytes) -> None:
+    """Write a deterministic fixture file under root/rel."""
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(byte * size)
+
+
+def build_fixture(base: Path) -> Path:
     """Create the deterministic fixture tree under base/fixture.
 
     The fixture keeps the total displayed row count at or below dust's default
     20-row limit so the default case (no -n) is comparable. File bytes and
     sizes are fixed; no wall-clock or random content is used.
     """
-    root = os.path.join(base, "fixture")
-    os.makedirs(root)
+    root = base / "fixture"
+    root.mkdir()
 
     write_file(root, ".hidden", 500, b"h")
     write_file(root, "alpha.txt", 4000, b"a")
@@ -69,28 +83,30 @@ def build_fixture(base):
     write_file(root, "tie/a.txt", 3000, b"t")
     write_file(root, "tie/b.txt", 3000, b"u")
 
-    os.makedirs(os.path.join(root, "empty"))
+    (root / "empty").mkdir()
 
     # Nested symlink: both programs must not follow it in the walk.
-    os.symlink("../alpha.txt", os.path.join(root, "sub", "link_alpha"))
+    (root / "sub" / "link_alpha").symlink_to("../alpha.txt")
 
     # Deep directory chain with a small fixed-size leaf.
-    chain = os.path.join(root, "chain")
-    os.makedirs(os.path.join(chain, "level1", "level2"))
+    chain = root / "chain"
+    (chain / "level1" / "level2").mkdir(parents=True)
     write_file(root, "chain/level1/level2/leaf.dat", 1234, b"y")
 
     return root
 
 
-def make_cases(root):
+def make_cases(root: Path) -> list[tuple[str, list[str]]]:
     """Return (name, argv suffix) pairs. Every case includes -c (text mode)."""
+    root_str = str(root)
 
-    def c(*args, width=80, root_path=root):
-        return ["-c", "-s", "-w", str(width)] + list(args) + [root_path]
+    def c(*args: str, width: int = DEFAULT_WIDTH, root_path: str = root_str) -> list[str]:
+        """Build a text-mode case argv with fixed width and root path."""
+        return ["-c", "-s", "-w", str(width), *args, root_path]
 
-    single_file = os.path.join(root, "alpha.txt")
-    other = os.path.join(root, "other")
-    tie = os.path.join(root, "tie")
+    single_file = str(root / "alpha.txt")
+    other = str(root / "other")
+    tie = str(root / "tie")
 
     cases = [
         ("default -c -s -w 80", c()),
@@ -113,12 +129,13 @@ def make_cases(root):
         ("screen reader -R --skip-total", c("-R", "--skip-total")),
         ("filecount -f", c("-f")),
     ]
-    for fmt in ("si", "b", "k", "m", "g", "kb", "mb", "gb", "tb"):
-        cases.append(("output format -o " + fmt, c("-o", fmt)))
-    for width in (40, 60, 120):
-        cases.append(("width -w " + str(width), c(width=width)))
+    cases.extend(
+        (f"output format -o {fmt}", c("-o", fmt))
+        for fmt in ("si", "b", "k", "m", "g", "kb", "mb", "gb", "tb")
+    )
+    cases.extend((f"width -w {width}", c(width=width)) for width in (40, 60, 120))
     cases += [
-        ("combo -c -s -b -w 60", ["-c", "-s", "-b", "-w", "60", root]),
+        ("combo -c -s -b -w 60", ["-c", "-s", "-b", "-w", "60", root_str]),
         ("combo -c -s -B -r", c("-B", "-r")),
         ("combo -p -R", c("-p", "-R")),
         ("combo -b --skip-total", c("-b", "--skip-total")),
@@ -135,113 +152,130 @@ def make_cases(root):
     ]
     # Default block mode (no -s), including a few option variants.
     cases += [
-        ("blocks -c -w 80", ["-c", "-w", "80", root]),
-        ("blocks -c -w 80 -b", ["-c", "-w", "80", "-b", root]),
-        ("blocks -c -w 80 -R", ["-c", "-w", "80", "-R", root]),
-        ("blocks -c -w 80 -n 3", ["-c", "-w", "80", "-n", "3", root]),
-        ("blocks -c -w 80 --skip-total", ["-c", "-w", "80", "--skip-total", root]),
+        ("blocks -c -w 80", ["-c", "-w", "80", root_str]),
+        ("blocks -c -w 80 -b", ["-c", "-w", "80", "-b", root_str]),
+        ("blocks -c -w 80 -R", ["-c", "-w", "80", "-R", root_str]),
+        ("blocks -c -w 80 -n 3", ["-c", "-w", "80", "-n", "3", root_str]),
+        ("blocks -c -w 80 --skip-total", ["-c", "-w", "80", "--skip-total", root_str]),
     ]
     return cases
 
 
-def check_dust():
+def tool_commands(
+    dust_bin: str,
+    tui_bin: str,
+    tui_args: list[str],
+) -> tuple[list[str], list[str]]:
+    """Build the dust and tui-du argv lists for one comparison case."""
+    return [dust_bin, "-P", *tui_args], [tui_bin, *tui_args]
+
+
+def check_dust() -> str:
+    """Validate the dust version on PATH and return its resolved path."""
     dust = shutil.which("dust")
     if dust is None:
-        sys.exit("error: dust 1.2.7 not found on PATH (install dust 1.2.7 and retry)")
+        fatal("dust 1.2.7 not found on PATH (install dust 1.2.7 and retry)")
     try:
-        result = subprocess.run(
-            [dust, "--version"], capture_output=True, text=True, timeout=10
+        result = subprocess.run(  # nosec B603
+            [dust, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=VERSION_TIMEOUT_SECONDS,
+            check=False,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        sys.exit("error: could not run dust: %s" % exc)
+        fatal(f"could not run dust: {exc}")
     version = result.stdout.strip()
     if version != DUST_VERSION:
-        sys.exit(
-            "error: dust 1.2.7 required, found %r; this harness compares against %s"
-            % (version, DUST_VERSION)
+        fatal(
+            f"dust 1.2.7 required, found {version!r}; this harness compares against {DUST_VERSION}"
         )
     return dust
 
 
-def check_tui_du(path):
-    if not os.path.isfile(path) or not os.access(path, os.X_OK):
-        sys.exit("error: tui-du binary not found or not executable: %s" % path)
-    return os.path.abspath(path)
+def check_tui_du(path: str) -> str:
+    """Validate the tui-du executable path and return it absolute."""
+    candidate = Path(path)
+    if not candidate.is_file() or not os.access(path, os.X_OK):
+        fatal(f"tui-du binary not found or not executable: {path}")
+    return str(candidate.resolve())
 
 
-def run(command):
-    return subprocess.run(command, capture_output=True, timeout=60)
+def run(command: list[str]) -> subprocess.CompletedProcess[bytes]:
+    """Run one comparison command with captured bytes and a timeout."""
+    return subprocess.run(  # nosec B603
+        command,
+        capture_output=True,
+        timeout=RUN_TIMEOUT_SECONDS,
+        check=False,
+    )
 
 
-def main():
-    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def report_case(
+    name: str,
+    dust_bin: str,
+    tui_bin: str,
+    tui_args: list[str],
+) -> bool:
+    """Run and report one comparison case, returning True on exact match."""
+    dust_cmd, tui_cmd = tool_commands(dust_bin, tui_bin, tui_args)
+    try:
+        dust_res = run(dust_cmd)
+        tui_res = run(tui_cmd)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"FAIL  {name} (run error: {exc})")
+        return False
+    same = dust_res.returncode == tui_res.returncode and dust_res.stdout == tui_res.stdout
+    if same:
+        print(f"PASS  {name}")
+        return True
+    print(f"FAIL  {name} (dust exit {dust_res.returncode}, tui-du exit {tui_res.returncode})")
+    dust_text = dust_res.stdout.decode("utf-8", errors="replace").splitlines()
+    tui_text = tui_res.stdout.decode("utf-8", errors="replace").splitlines()
+    for line in difflib.unified_diff(
+        dust_text, tui_text, fromfile="dust", tofile="tui-du", lineterm=""
+    ):
+        print("  " + line)
+    if dust_res.stderr:
+        print("  dust stderr: " + dust_res.stderr.decode("utf-8", errors="replace").strip())
+    if tui_res.stderr:
+        print("  tui-du stderr: " + tui_res.stderr.decode("utf-8", errors="replace").strip())
+    return False
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the dust comparison harness command line."""
+    repo_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(
         description="Compare dust 1.2.7 and tui-du stdout bytes and exit codes."
     )
     parser.add_argument(
         "--tui-du",
-        default=os.environ.get("TUI_DU", os.path.join(repo_root, "bin", "tui_du")),
+        default=os.environ.get("TUI_DU", str(repo_root / "bin" / "tui_du")),
         help="path to the tui-du binary (default: $TUI_DU or bin/tui_du)",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     dust_bin = check_dust()
     tui_bin = check_tui_du(args.tui_du)
 
-    base = tempfile.mkdtemp(prefix="tui-du-compare-")
     passed = 0
     failed = 0
-    try:
-        root = build_fixture(base)
+    with tempfile.TemporaryDirectory(prefix="tui-du-compare-") as tmp:
+        root = build_fixture(Path(tmp))
         cases = make_cases(root)
         for name, tui_args in cases:
-            dust_cmd = [dust_bin, "-P"] + tui_args
-            tui_cmd = [tui_bin] + tui_args
-            try:
-                dust_res = run(dust_cmd)
-                tui_res = run(tui_cmd)
-            except (OSError, subprocess.SubprocessError) as exc:
-                failed += 1
-                print("FAIL  %s (run error: %s)" % (name, exc))
-                continue
-            same = (
-                dust_res.returncode == tui_res.returncode
-                and dust_res.stdout == tui_res.stdout
-            )
-            if same:
+            if report_case(name, dust_bin, tui_bin, tui_args):
                 passed += 1
-                print("PASS  %s" % name)
-                continue
-            failed += 1
-            print(
-                "FAIL  %s (dust exit %d, tui-du exit %d)"
-                % (name, dust_res.returncode, tui_res.returncode)
-            )
-            dust_text = dust_res.stdout.decode("utf-8", errors="replace").splitlines()
-            tui_text = tui_res.stdout.decode("utf-8", errors="replace").splitlines()
-            for line in difflib.unified_diff(
-                dust_text, tui_text, fromfile="dust", tofile="tui-du", lineterm=""
-            ):
-                print("  " + line)
-            if dust_res.stderr:
-                print(
-                    "  dust stderr: "
-                    + dust_res.stderr.decode("utf-8", errors="replace").strip()
-                )
-            if tui_res.stderr:
-                print(
-                    "  tui-du stderr: "
-                    + tui_res.stderr.decode("utf-8", errors="replace").strip()
-                )
-    finally:
-        shutil.rmtree(base, ignore_errors=True)
+            else:
+                failed += 1
 
     print("known deviations (not compared):")
     for item in KNOWN_DEVIATIONS:
         print("- " + item)
-    print("cases=%d pass=%d fail=%d" % (passed + failed, passed, failed))
+    print(f"cases={passed + failed} pass={passed} fail={failed}")
     return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

@@ -16,6 +16,8 @@ tui-du.
   Python parent; macOS: `ru_maxrss` bytes) and the child `exit_status`.
 - `ansi_screen.py`: replays a raw capture (CUP/CHA/VPA, relative moves, ED/EL, ICH/DCH, save/restore
   cursor, SGR ignored) into the final text grid. Glyphs are single cells; colors are not shown.
+- `py_check.sh`: shared strict Python gate (`just py-check`); `compare_dust.py` and its property
+  test `test_compare_dust_properties.py` live in this repository.
 - `test_ansi_screen.py`: deterministic parser checks, run in CI
   (`python3 tools/test_ansi_screen.py`).
 - `make_visual_fixture.sh`: creates the deterministic fixture tree used for dust vs tui-du captures.
@@ -60,3 +62,6 @@ Reference captures from this procedure live in `docs/visual-parity/` (`dust-80x2
 method, results, palette mapping and deterministic deviations are in `docs/dust-visual-parity.md`;
 the feature tracker is `docs/parity.md`. For color-accurate tui-du snapshots see the text and SVG
 goldens in `tests/snapshots/tui-du/` (`alr test` or `UPDATE_SNAPSHOTS=1 alr test`).
+
+Run `just py-check` from the repository root for the full strict gate (ruff, format check, mypy,
+bandit, tests and property tests); `just py-fmt` formats with ruff.

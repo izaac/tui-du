@@ -127,6 +127,9 @@ method, exact commands, palette table and diff results are in
 
 ## Tests
 
+Python tooling and the dust comparison harness are checked by `just py-check` (ruff, format, mypy
+strict, bandit and Hypothesis property tests) using pinned nixpkgs tools.
+
 `alr test` runs `tests/run_all.sh`, which builds the `tests/` crate, runs the headless AUnit suite,
 builds `bin/tui_du` with the validation profile, builds the pty driver in `tests/interactive/` and
 drives the binary through a pty against `tests/fixtures/tree`. `TUI_PROFILE=validation` is exported

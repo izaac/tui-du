@@ -21,6 +21,10 @@ before changing how this app uses `Tui.Buffer`, `Tui.Style` or the ANSI backend.
   `tools/ansi_screen.py` and `tools/make_visual_fixture.sh`; deterministic dust 1.2.7 text
   comparison with `python3 tools/compare_dust.py --tui-du bin/tui_du` (47 comparison cases, 0
   failures).
+- Python audit: `just py-check` runs ruff check, ruff format --check, mypy strict, bandit, unit
+  checks and Hypothesis property tests through `tools/py_check.sh` with pinned nixpkgs tools; see
+  docs/development.md "Python security audit". `just py-fmt` and `just py-test` are the formatting
+  and test-only subsets.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 - Proof: `gnatprove -P prove.gpr --level=2` (see .github/workflows/prove.yml).
 - C audit: `just c-audit` runs the per-repo vendored `tools/c_audit.sh` copy (same content as
